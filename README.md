@@ -6,7 +6,7 @@
 
 ## English
 
-A web app for choir singers to read sheet music on an iPad. It works offline and needs no account or backend.
+A web app for choir singers to read sheet music on a tablet or computer. It works offline and needs no account or backend.
 
 ### Features
 
@@ -104,7 +104,7 @@ The app reloads itself the next time it is opened.
 
 ## Français
 
-Une web app pour lire ses partitions de chorale sur iPad. Elle fonctionne hors ligne, sans compte ni serveur applicatif.
+Une web app pour lire ses partitions de chorale sur une tablette ou ordinateur. Elle fonctionne hors ligne, sans compte ni serveur applicatif.
 
 ### Fonctions
 
