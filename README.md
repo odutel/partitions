@@ -38,6 +38,7 @@ The *Écouter* button sends the highlighted strips to Claude, which transcribes 
 
 - **Check before trusting it.** The AI can get a note or a rhythm wrong. Compare the transcribed score with the original. To fix a note, open *Corriger les notes*, edit the ABC text and tap *Mettre à jour*.
 - If two voice parts share one staff, choose *Voix haute* (stems up) or *Voix basse* (stems down) before transcribing.
+- *Paroles sous les notes* then asks Claude to place each syllable under its note, from the original strips. It uses your checked lyrics (*Paroles* view) for spelling. Your note corrections are kept: if Claude changes a single note, the result is rejected.
 - It uses the same API key as the lyrics and needs Internet only for the transcription. Playback works offline.
 - Older iPads with a side mute switch: web audio is silent while the switch is on mute.
 
@@ -65,7 +66,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v9'; // was v8
+const CACHE = 'partitions-v10'; // was v9
 ```
 
 The app reloads itself the next time it is opened.
@@ -125,6 +126,7 @@ Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les 
 
 - **Vérifiez avant de vous y fier.** L'IA peut se tromper de note ou de rythme. Comparez la partition transcrite avec l'originale. Pour corriger une note, ouvrez *Corriger les notes*, modifiez le texte ABC puis touchez *Mettre à jour*.
 - Si deux pupitres partagent une portée, choisissez *Voix haute* (hampes en haut) ou *Voix basse* (hampes en bas) avant de transcrire.
+- *Paroles sous les notes* demande ensuite à Claude de poser chaque syllabe sous sa note, d'après les bandes d'origine. L'orthographe suit vos paroles vérifiées (vue *Paroles*). Vos corrections de notes sont conservées : si Claude modifie une seule note, le résultat est refusé.
 - La même clé API que pour les paroles est utilisée. Internet n'est nécessaire que pour la transcription : la lecture marche hors ligne.
 - Sur les anciens iPad avec un bouton latéral « silencieux » : le son web est coupé tant que ce bouton est sur silencieux.
 
@@ -152,7 +154,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v9'; // était v8
+const CACHE = 'partitions-v10'; // était v9
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
