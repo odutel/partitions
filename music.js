@@ -50,11 +50,40 @@ function show() {
   msg(warnings ? `Notation à vérifier : ${warnings} avertissement(s). Corrigez les notes si besoin.` : '');
   if (!controller) {
     controller = new ABCJS.synth.SynthController();
-    controller.load('#abcPlayer', null, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
+    controller.load('#abcPlayer', cursor, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
   }
   Promise.resolve(controller.setTune(visual, false, { soundFontUrl: SOUNDFONT, program: PROGRAM }))
     .catch(e => msg(`Son indisponible : ${e?.message ?? e}`));
 }
+
+// Tête de lecture : une barre verticale dans le SVG de la partition, et la note jouée en couleur.
+const cursor = {
+  line: () => {
+    const svg = $('#abcScore svg');
+    let l = svg?.querySelector('.abcjs-cursor'); // le SVG est recréé à chaque mise à jour
+    if (svg && !l) {
+      l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('class', 'abcjs-cursor');
+      svg.appendChild(l);
+    }
+    return l;
+  },
+  clear: () => document.querySelectorAll('#abcScore .playing').forEach(e => e.classList.remove('playing')),
+  onStart() { cursor.line(); },
+  onEvent(ev) {
+    if (ev.measureStart && ev.left === null) return; // simple début de mesure, sans note
+    cursor.clear();
+    for (const note of ev.elements ?? []) for (const el of note) el.classList.add('playing');
+    const l = cursor.line(), x = ev.left - 2;
+    if (!l) return;
+    for (const [k, v] of Object.entries({ x1: x, x2: x, y1: ev.top, y2: ev.top + ev.height })) l.setAttribute(k, v);
+    l.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // suit la lecture sur les longues partitions
+  },
+  onFinished() {
+    cursor.clear();
+    cursor.line()?.setAttribute('y2', cursor.line().getAttribute('y1') ?? 0); // barre masquée en fin de lecture
+  },
+};
 
 async function transcribe() {
   const pages = await bandedPages(score);
