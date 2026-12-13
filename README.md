@@ -17,8 +17,17 @@ A web app for choir singers to read sheet music on an iPad. It works offline and
 - **Pinch to zoom.** Double-tap resets the zoom.
 - **Highlight your voice part.** The *Pupitre* tool draws a translucent yellow band across a staff, and the 👁 button shows or hides the bands.
 - **Annotate** with Apple Pencil (always active) or with a finger (*Doigt* mode). The app has red and blue pens, an eraser and undo.
+- **Lyrics as text (optional).** The *Paroles* button reads the lyrics under your highlighted voice part with Claude (Anthropic's AI) and shows them as large, editable text you can copy.
 
-All data stays on the iPad and nothing is sent to a server.
+All data stays on the iPad. The only exception is lyrics extraction, which sends the highlighted strips to the Anthropic API when you ask for it.
+
+### Lyrics extraction (optional)
+
+1. Create an API key at [console.anthropic.com](https://console.anthropic.com). Use a dedicated key with a spending limit, because it is stored on the iPad.
+2. On your computer, paste the key into a text file, for example `claude-key.txt`, and save it to Dropbox or iCloud Drive.
+3. On the iPad, open a score, tap *Paroles*, then *Charger la clé* and pick that file. Nothing to type. You can then delete the file.
+4. Highlight your voice part with the *Pupitre* tool. Each band must cover the staff **and** the lyrics line below it.
+5. Tap *Extraire les paroles*. This needs Internet once; the text is then stored for offline use. It costs a few cents per page.
 
 ### Install on your own server
 
@@ -44,7 +53,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v5'; // was v4
+const CACHE = 'partitions-v6'; // was v5
 ```
 
 The app reloads itself the next time it is opened.
@@ -57,9 +66,11 @@ The app reloads itself the next time it is opened.
 | `app.js` | Library, import |
 | `viewer.js` | Reader: gestures, zoom, annotations, voice-part bands |
 | `optimize.js` | PDF/image to optimised pages |
+| `lyrics.js` | Lyrics extraction with Claude, *Paroles* view |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
+| `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
 | `optimize.test.mjs` | Self-check: `node optimize.test.mjs` |
 
 ---
@@ -77,8 +88,17 @@ Une web app pour lire ses partitions de chorale sur iPad. Elle fonctionne hors l
 - **Zoom** en pinçant. Un double-tap revient au zoom normal.
 - **Mettre son pupitre en exergue.** L'outil *Pupitre* trace une bande jaune translucide sur une portée, et le bouton 👁 affiche ou masque les bandes.
 - **Annotations** à l'Apple Pencil (toujours actif) ou au doigt (mode *Doigt*). L'app propose des stylos rouge et bleu, une gomme et l'annulation.
+- **Paroles en texte (optionnel).** Le bouton *Paroles* fait lire par Claude (l'IA d'Anthropic) les paroles du pupitre surligné et les affiche en gros caractères, modifiables et copiables.
 
-Toutes les données restent sur l'iPad et rien n'est envoyé à un serveur.
+Toutes les données restent sur l'iPad. Seule exception : l'extraction des paroles envoie les bandes surlignées à l'API d'Anthropic, quand vous la demandez.
+
+### Extraction des paroles (optionnel)
+
+1. Créez une clé API sur [console.anthropic.com](https://console.anthropic.com). Prenez une clé dédiée avec un plafond de dépense, car elle est stockée sur l'iPad.
+2. Sur l'ordinateur, collez la clé dans un fichier texte, par exemple `cle-claude.txt`, et enregistrez-le dans Dropbox ou iCloud Drive.
+3. Sur l'iPad, ouvrez une partition, touchez *Paroles*, puis *Charger la clé* et choisissez ce fichier. Rien à taper. Vous pouvez ensuite supprimer le fichier.
+4. Surlignez votre pupitre avec l'outil *Pupitre*. Chaque bande doit couvrir la portée **et** la ligne de paroles en dessous.
+5. Touchez *Extraire les paroles*. Internet est nécessaire une fois ; le texte est ensuite gardé hors ligne. Coût : quelques centimes par page.
 
 ### Installer sur son propre serveur
 
@@ -104,7 +124,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v5'; // était v4
+const CACHE = 'partitions-v6'; // était v5
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -117,7 +137,9 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `app.js` | Bibliothèque, import |
 | `viewer.js` | Lecteur : gestes, zoom, annotations, bandes pupitre |
 | `optimize.js` | PDF/image vers pages optimisées |
+| `lyrics.js` | Extraction des paroles avec Claude, vue *Paroles* |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
+| `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
 | `optimize.test.mjs` | Self-check : `node optimize.test.mjs` |

@@ -38,6 +38,7 @@
     <button data-tool="eraser" title="Gomme">Gomme</button>
     <button id="undo" title="Annuler">↶</button>
     <button id="eye" title="Afficher / masquer les pupitres">👁</button>
+    <button id="lyricsBtn" title="Paroles du pupitre en texte">Paroles</button>
   </header>
   <div id="stage">
     <div id="sheet">
@@ -46,6 +47,20 @@
       <div id="bandPreview" hidden></div>
     </div>
   </div>
+</section>
+
+<section id="lyrics" hidden>
+  <header class="bar">
+    <button id="lyricsBack">‹ Partition</button>
+    <span id="ltitle"></span>
+    <button id="extract">Extraire les paroles</button>
+    <button id="copy" hidden>Copier</button>
+    <button id="loadKey">Charger la clé</button>
+    <small id="keyInfo"></small>
+    <input id="keyFile" type="file" accept=".txt,text/plain" hidden>
+  </header>
+  <p id="lyricsMsg" hidden></p>
+  <div id="lyricsList"></div>
 </section>
 
 <div id="status" hidden></div>

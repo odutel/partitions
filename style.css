@@ -44,7 +44,7 @@ button.on { background: #ffd60a; color: #000; }
   padding: 12px 20px; border-radius: 12px; background: #1f2a37; color: #fff;
 }
 
-#vtitle { flex: 1; min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vtitle, #ltitle { flex: 1; min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #pageno { font-variant-numeric: tabular-nums; margin-right: 8px; }
 .swatch { display: inline-block; width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; }
 
@@ -56,3 +56,13 @@ button.on { background: #ffd60a; color: #000; }
 }
 #ink, #bandPreview { mix-blend-mode: multiply; } /* le surlignage teinte le papier sans griser les notes */
 #bandPreview { position: absolute; left: 0; right: 0; background: rgba(255, 215, 0, .45); pointer-events: none; }
+
+#keyInfo { opacity: .8; }
+#lyricsMsg { margin: 12px 16px 0; padding: 12px 16px; border-radius: 10px; background: #fff3c4; line-height: 1.5; }
+#lyricsList { flex: 1; overflow-y: auto; padding: 4px 16px 48px; }
+#lyricsList h2 { margin: 16px 0 6px; font-size: 16px; color: #6b7280; }
+#lyricsList textarea {
+  width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; background: #fff; resize: vertical;
+  font: 24px/1.6 Georgia, serif; color: #1f2a37;
+  -webkit-user-select: text; user-select: text;
+}

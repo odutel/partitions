@@ -1,4 +1,5 @@
 import { get, put } from './store.js';
+import { openLyrics } from './lyrics.js';
 
 const SWIPE_NEXT = 'left';    // balayer de la droite vers la gauche = page suivante (convention iOS)
 const MAX_ZOOM = 5;
@@ -267,6 +268,10 @@ $('#finger').onclick = () => $('#finger').classList.toggle('on', fingerDraws = !
 $('#undo').onclick = () => { if (history.length) { restore(history.pop()); redraw(); save(); } };
 $('#eye').onclick = toggleBands;
 $('#back').onclick = close;
+$('#lyricsBtn').onclick = () => {
+  viewer.hidden = true;
+  openLyrics(score, () => { viewer.hidden = false; fit(); });
+};
 
 // Pédalier Bluetooth / clavier
 document.addEventListener('keydown', e => {
