@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#1f3a5f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/abcjs/abcjs-audio.css">
 <link rel="stylesheet" href="style.css">
 <title>Partitions</title>
 </head>
@@ -39,6 +40,7 @@
     <button id="undo" title="Annuler">↶</button>
     <button id="eye" title="Afficher / masquer les pupitres">👁</button>
     <button id="lyricsBtn" title="Paroles du pupitre en texte">Paroles</button>
+    <button id="musicBtn" title="Écouter les notes du pupitre">Écouter</button>
   </header>
   <div id="stage">
     <div id="sheet">
@@ -57,13 +59,36 @@
     <button id="copy" hidden>Copier</button>
     <button id="loadKey">Charger la clé</button>
     <small id="keyInfo"></small>
-    <input id="keyFile" type="file" accept=".txt,text/plain" hidden>
   </header>
   <p id="lyricsMsg" hidden></p>
   <div id="lyricsList"></div>
 </section>
 
+<section id="music" hidden>
+  <header class="bar">
+    <button id="musicBack">‹ Partition</button>
+    <span id="mtitle"></span>
+    <select id="voice" title="Voix à transcrire si deux voix partagent la portée">
+      <option value="haute">Voix haute</option>
+      <option value="basse">Voix basse</option>
+    </select>
+    <button id="transcribe">Transcrire les notes</button>
+  </header>
+  <p id="musicMsg" hidden></p>
+  <div id="musicBody" hidden>
+    <div id="abcPlayer" class="abcjs-large"></div>
+    <div id="abcScore"></div>
+    <details>
+      <summary>Corriger les notes (notation ABC)</summary>
+      <textarea id="abcText" rows="10" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      <button id="abcUpdate">Mettre à jour</button>
+    </details>
+  </div>
+</section>
+
+<input id="keyFile" type="file" accept=".txt,text/plain" hidden>
 <div id="status" hidden></div>
+<script src="vendor/abcjs/abcjs-basic-min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

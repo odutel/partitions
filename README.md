@@ -32,6 +32,15 @@ All data stays on the iPad. The only exception is lyrics extraction, which sends
 4. Highlight your voice part with the *Pupitre* tool. Each band must cover the staff **and** the lyrics line below it.
 5. Tap *Extraire les paroles*. This needs Internet once; the text is then stored for offline use. It costs a few cents per page.
 
+### Listen to your part (prototype)
+
+The *Écouter* button sends the highlighted strips to Claude, which transcribes the notes into [ABC notation](https://abcnotation.com). The app then shows the transcription as a clean score and plays it with a piano sound, keeping the rhythm. The tempo is adjustable in %.
+
+- **Check before trusting it.** The AI can get a note or a rhythm wrong. Compare the transcribed score with the original. To fix a note, open *Corriger les notes*, edit the ABC text and tap *Mettre à jour*.
+- If two voice parts share one staff, choose *Voix haute* (stems up) or *Voix basse* (stems down) before transcribing.
+- It uses the same API key as the lyrics and needs Internet only for the transcription. Playback works offline.
+- Older iPads with a side mute switch: web audio is silent while the switch is on mute.
+
 ### Install on your own server
 
 The app is made of static files only, with no build step. The only requirement is **HTTPS**, because iOS only installs web apps and enables offline mode over HTTPS.
@@ -56,7 +65,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v6'; // was v5
+const CACHE = 'partitions-v7'; // was v6
 ```
 
 The app reloads itself the next time it is opened.
@@ -70,10 +79,14 @@ The app reloads itself the next time it is opened.
 | `viewer.js` | Reader: gestures, zoom, annotations, voice-part bands |
 | `optimize.js` | PDF/image to optimised pages |
 | `lyrics.js` | Lyrics extraction with Claude, *Paroles* view |
+| `music.js` | Note transcription to ABC, playback, *Écouter* view |
+| `claude.js` | Shared: API key, Claude client, band cropping |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
 | `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
+| `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
+| `vendor/soundfont/` | Piano notes A1–C7 from [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
 | `optimize.test.mjs` | Self-check: `node optimize.test.mjs` |
 
 ---
@@ -106,6 +119,15 @@ Toutes les données restent sur l'iPad. Seule exception : l'extraction des parol
 4. Surlignez votre pupitre avec l'outil *Pupitre*. Chaque bande doit couvrir la portée **et** la ligne de paroles en dessous.
 5. Touchez *Extraire les paroles*. Internet est nécessaire une fois ; le texte est ensuite gardé hors ligne. Coût : quelques centimes par page.
 
+### Écouter son pupitre (prototype)
+
+Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les notes en [notation ABC](https://abcnotation.com). L'app affiche alors la transcription en partition propre et la joue au piano, en respectant le rythme. Le tempo est réglable en %.
+
+- **Vérifiez avant de vous y fier.** L'IA peut se tromper de note ou de rythme. Comparez la partition transcrite avec l'originale. Pour corriger une note, ouvrez *Corriger les notes*, modifiez le texte ABC puis touchez *Mettre à jour*.
+- Si deux pupitres partagent une portée, choisissez *Voix haute* (hampes en haut) ou *Voix basse* (hampes en bas) avant de transcrire.
+- La même clé API que pour les paroles est utilisée. Internet n'est nécessaire que pour la transcription : la lecture marche hors ligne.
+- Sur les anciens iPad avec un bouton latéral « silencieux » : le son web est coupé tant que ce bouton est sur silencieux.
+
 ### Installer sur son propre serveur
 
 L'app se compose uniquement de fichiers statiques, sans étape de compilation. Seule exigence : le **HTTPS**, car iOS n'installe les web apps et n'active le mode hors ligne qu'en HTTPS.
@@ -130,7 +152,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v6'; // était v5
+const CACHE = 'partitions-v7'; // était v6
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -144,8 +166,12 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `viewer.js` | Lecteur : gestes, zoom, annotations, bandes pupitre |
 | `optimize.js` | PDF/image vers pages optimisées |
 | `lyrics.js` | Extraction des paroles avec Claude, vue *Paroles* |
+| `music.js` | Transcription des notes en ABC, lecture, vue *Écouter* |
+| `claude.js` | Partagé : clé API, client Claude, découpe des bandes |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
 | `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
+| `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
+| `vendor/soundfont/` | Notes de piano A1–C7 issues de [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
 | `optimize.test.mjs` | Self-check : `node optimize.test.mjs` |

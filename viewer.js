@@ -1,5 +1,6 @@
 import { get, put } from './store.js';
 import { openLyrics } from './lyrics.js';
+import { openMusic } from './music.js';
 
 const SWIPE_NEXT = 'left';    // balayer de la droite vers la gauche = page suivante (convention iOS)
 const MAX_ZOOM = 5;
@@ -271,6 +272,10 @@ $('#back').onclick = close;
 $('#lyricsBtn').onclick = () => {
   viewer.hidden = true;
   openLyrics(score, () => { viewer.hidden = false; fit(); });
+};
+$('#musicBtn').onclick = () => {
+  viewer.hidden = true;
+  openMusic(score, () => { viewer.hidden = false; fit(); });
 };
 
 // Pédalier Bluetooth / clavier

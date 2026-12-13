@@ -1,8 +1,6 @@
-import Anthropic, { AuthenticationError, RateLimitError, APIConnectionError, APIError } from './vendor/anthropic/sdk.mjs';
-import { get, put } from './store.js';
+import { put } from './store.js';
+import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages } from './claude.js';
 
-const MODEL = 'claude-opus-5-5';
-const KEY = 'claudeApiKey';
 const PROMPT = `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre et la ligne de paroles qui l'accompagne.
 Transcris uniquement les paroles chantées de ce pupitre.
 - Recolle les syllabes séparées par des tirets ou des espaces en mots entiers (« ve - rum » devient « verum »).
@@ -13,8 +11,8 @@ Transcris uniquement les paroles chantées de ce pupitre.
 Réponds seulement avec les paroles, sans commentaire.`;
 
 const $ = s => document.querySelector(s);
-const view = $('#lyrics'), list = $('#lyricsList'), status = $('#status'), keyFile = $('#keyFile'), extractBtn = $('#extract');
-let score, onClose, pendingExtract = false;
+const view = $('#lyrics'), list = $('#lyricsList'), status = $('#status'), extractBtn = $('#extract');
+let score, onClose;
 
 export function openLyrics(s, close) {
   score = s;
@@ -26,17 +24,22 @@ export function openLyrics(s, close) {
   msg(score.lyrics?.length ? '' : 'Touchez « Extraire les paroles ». La bande Pupitre doit couvrir la portée et la ligne de paroles en dessous.');
 }
 
-// Extrait la clé d'un fichier texte, quels que soient espaces, retours à la ligne, BOM ou texte autour.
-export const parseKey = text => text.replace(/[\s﻿]/g, '').match(/sk-ant-[A-Za-z0-9_-]+/)?.[0] ?? null;
-
 function msg(text) {
   $('#lyricsMsg').textContent = text;
   $('#lyricsMsg').hidden = !text;
 }
 
 function showKey() {
-  const k = localStorage.getItem(KEY);
+  const k = getKey();
   $('#keyInfo').textContent = k ? `Clé …${k.slice(-4)}` : 'Aucune clé';
+}
+
+// Après un choix de fichier de clé ; renvoie true si la clé est utilisable.
+function keyLoaded(k) {
+  if (!k) { msg('Ce fichier ne contient pas de clé Claude (elle commence par sk-ant-).'); return false; }
+  showKey();
+  msg(`Clé …${k.slice(-4)} chargée. Vous pouvez supprimer le fichier de Dropbox.`);
+  return true;
 }
 
 function render() {
@@ -56,36 +59,14 @@ function render() {
   }));
 }
 
-function explain(e) {
-  if (e instanceof RateLimitError) return 'trop de requêtes, réessayez dans une minute';
-  if (e instanceof APIConnectionError) return 'pas de connexion Internet';
-  if (e instanceof APIError) return `erreur ${e.status ?? ''} de l'API Claude`;
-  return e.message;
-}
-
-// Découpe chaque bande de la page et demande à Claude d'en lire les paroles.
+// Demande à Claude de lire les paroles des bandes d'une page.
 async function readPage(client, n, bands) {
-  const { blob } = await get('pages', [score.id, n]);
-  const bmp = await createImageBitmap(blob);
-  const images = [];
-  for (const b of [...bands].sort((a, c) => a.y1 - c.y1)) {
-    const y = Math.max(0, Math.floor(b.y1 * bmp.height));
-    const h = Math.min(bmp.height - y, Math.ceil((b.y2 - b.y1) * bmp.height));
-    if (h < 4) continue;
-    const c = document.createElement('canvas');
-    c.width = bmp.width;
-    c.height = h;
-    c.getContext('2d').drawImage(bmp, 0, y, bmp.width, h, 0, 0, bmp.width, h);
-    images.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: c.toDataURL('image/png').split(',')[1] } });
-    c.width = c.height = 0;
-  }
-  bmp.close();
+  const images = await cropBands(score, n, bands);
   const res = await client.beta.messages.create({
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: 'medium' },
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...FALLBACK,
     messages: [{ role: 'user', content: [...images, { type: 'text', text: PROMPT }] }],
   });
   if (res.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette page');
@@ -93,14 +74,10 @@ async function readPage(client, n, bands) {
 }
 
 async function extract() {
-  const pages = [];
-  for (let n = 0; n < score.pageCount; n++) {
-    const m = await get('marks', [score.id, n]);
-    if (m?.bands.length) pages.push([n, m.bands]);
-  }
+  const pages = await bandedPages(score);
   if (!pages.length) return msg('Surlignez d\'abord votre pupitre avec l\'outil Pupitre, en couvrant la portée et la ligne de paroles.');
 
-  const client = new Anthropic({ apiKey: localStorage.getItem(KEY), dangerouslyAllowBrowser: true });
+  const client = newClient();
   const byPage = new Map((score.lyrics ?? []).map(l => [l.n, l])); // une page en échec garde son ancien texte
   const errors = [];
   extractBtn.disabled = true;
@@ -127,23 +104,10 @@ async function extract() {
 }
 
 extractBtn.onclick = () => {
-  if (localStorage.getItem(KEY)) return extract();
-  pendingExtract = true;
-  keyFile.click(); // synchrone dans le geste : sinon iOS bloque le sélecteur
+  if (getKey()) return extract();
+  pickKey(k => { if (keyLoaded(k)) extract(); });
 };
-
-$('#loadKey').onclick = () => keyFile.click();
-keyFile.onchange = async () => {
-  const f = keyFile.files[0];
-  keyFile.value = '';
-  if (!f) return;
-  const k = parseKey(await f.text());
-  if (!k) return msg('Ce fichier ne contient pas de clé Claude (elle commence par sk-ant-).');
-  localStorage.setItem(KEY, k);
-  showKey();
-  msg(`Clé …${k.slice(-4)} chargée. Vous pouvez supprimer le fichier de Dropbox.`);
-  if (pendingExtract) { pendingExtract = false; extract(); }
-};
+$('#loadKey').onclick = () => pickKey(keyLoaded);
 
 $('#copy').onclick = async () => {
   await navigator.clipboard.writeText(score.lyrics.map(l => l.text).join('\n\n'));
