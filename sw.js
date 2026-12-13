@@ -1,5 +1,5 @@
 // Cache-first : l'app marche hors ligne. Incrémenter CACHE à chaque déploiement pour pousser la mise à jour.
-const CACHE = 'partitions-v1';
+const CACHE = 'partitions-v2';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'store.js', 'optimize.js', 'viewer.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

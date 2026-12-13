@@ -10,7 +10,7 @@ Fonctions :
 
 - choisir dans la bibliothèque par titre
 
-- passer d’une page à l’autre en balayant vers la droite, revenir en arrière en balayant vers la gauche  
+- passer à la page suivante en balayant de la droite vers la gauche, revenir en arrière en balayant de la gauche vers la droite
 - zommer en pinçant  
 - pouvoir surligner un des pupitres pour le mettre en exergue
 

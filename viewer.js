@@ -1,6 +1,6 @@
 import { get, put } from './store.js';
 
-const SWIPE_NEXT = 'right';   // CLAUDE.md : balayer vers la droite = page suivante. Mettre 'left' pour la convention iOS.
+const SWIPE_NEXT = 'left';    // balayer de la droite vers la gauche = page suivante (convention iOS)
 const MAX_ZOOM = 5;
 const PEN_WIDTH = 0.0025;     // fraction de la largeur de page
 const BAND_COLOR = 'rgba(255, 215, 0, 0.45)';
