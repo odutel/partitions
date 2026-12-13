@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Partitions">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<title>Partitions</title>
+</head>
+<body>
+
+<section id="library">
+  <header class="bar">
+    <h1>Partitions</h1>
+    <input id="search" type="search" placeholder="Rechercher un titre" autocomplete="off">
+    <button id="import">+ Importer</button>
+    <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
+  </header>
+  <ul id="list"></ul>
+  <p id="empty" hidden>Aucune partition.<br>Touchez « + Importer », puis choisissez Dropbox dans Fichiers.</p>
+</section>
+
+<section id="viewer" hidden>
+  <header class="bar">
+    <button id="back">‹ Bibliothèque</button>
+    <span id="vtitle"></span>
+    <span id="pageno"></span>
+    <button id="finger" title="Dessiner au doigt">✍︎ Doigt</button>
+    <button data-tool="pen" data-color="#d00000" class="on" title="Stylo rouge"><span class="swatch" style="background:#d00000"></span></button>
+    <button data-tool="pen" data-color="#0047b3" title="Stylo bleu"><span class="swatch" style="background:#0047b3"></span></button>
+    <button data-tool="band" title="Surligner un pupitre">▬ Pupitre</button>
+    <button data-tool="eraser" title="Gomme">Gomme</button>
+    <button id="undo" title="Annuler">↶</button>
+    <button id="eye" title="Afficher / masquer les pupitres">👁</button>
+  </header>
+  <div id="stage">
+    <div id="sheet">
+      <img id="pageimg" alt="" draggable="false">
+      <canvas id="ink"></canvas>
+      <div id="bandPreview" hidden></div>
+    </div>
+  </div>
+</section>
+
+<div id="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
