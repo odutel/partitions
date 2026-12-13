@@ -259,6 +259,7 @@ for (const b of viewer.querySelectorAll('[data-tool]')) {
   b.onclick = () => {
     tool = b.dataset.tool;
     if (b.dataset.color) color = b.dataset.color;
+    if (tool === 'band') $('#finger').classList.toggle('on', fingerDraws = true); // une bande se trace au doigt
     for (const o of viewer.querySelectorAll('[data-tool]')) o.classList.toggle('on', o === b);
   };
 }
