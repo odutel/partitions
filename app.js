@@ -80,7 +80,12 @@ fileInput.onchange = async () => {
 };
 search.oninput = render;
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js');
+  // nouvelle version installée : recharger une fois pour l'utiliser tout de suite
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload(); });
+}
 navigator.storage?.persist?.(); // évite qu'iOS purge les partitions
 document.addEventListener('gesturestart', e => e.preventDefault()); // pas de zoom natif Safari : le lecteur gère le pinch
 
