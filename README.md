@@ -23,7 +23,10 @@ All data stays on the iPad. The only exception is lyrics extraction, which sends
 
 ### Lyrics extraction (optional)
 
-1. Create an API key at [console.anthropic.com](https://console.anthropic.com). Use a dedicated key with a spending limit, because it is stored on the iPad.
+1. Create an API key at [console.anthropic.com](https://console.anthropic.com). The key is stored on the iPad, so cap what it can spend. Spend limits apply to workspaces, not to individual keys:
+   - create a workspace (*Settings → Workspaces → Create workspace*);
+   - set its monthly limit (*Spending → Spend limits → Workspace limits → Set limit*);
+   - create the key in that workspace.
 2. On your computer, paste the key into a text file, for example `claude-key.txt`, and save it to Dropbox or iCloud Drive.
 3. On the iPad, open a score, tap *Paroles*, then *Charger la clé* and pick that file. Nothing to type. You can then delete the file.
 4. Highlight your voice part with the *Pupitre* tool. Each band must cover the staff **and** the lyrics line below it.
@@ -94,7 +97,10 @@ Toutes les données restent sur l'iPad. Seule exception : l'extraction des parol
 
 ### Extraction des paroles (optionnel)
 
-1. Créez une clé API sur [console.anthropic.com](https://console.anthropic.com). Prenez une clé dédiée avec un plafond de dépense, car elle est stockée sur l'iPad.
+1. Créez une clé API sur [console.anthropic.com](https://console.anthropic.com). La clé est stockée sur l'iPad : plafonnez ce qu'elle peut dépenser. Les plafonds s'appliquent aux workspaces, pas aux clés :
+   - créez un workspace (*Settings → Workspaces → Create workspace*) ;
+   - fixez son plafond mensuel (*Spending → Spend limits → Workspace limits → Set limit*) ;
+   - créez la clé dans ce workspace.
 2. Sur l'ordinateur, collez la clé dans un fichier texte, par exemple `cle-claude.txt`, et enregistrez-le dans Dropbox ou iCloud Drive.
 3. Sur l'iPad, ouvrez une partition, touchez *Paroles*, puis *Charger la clé* et choisissez ce fichier. Rien à taper. Vous pouvez ensuite supprimer le fichier.
 4. Surlignez votre pupitre avec l'outil *Pupitre*. Chaque bande doit couvrir la portée **et** la ligne de paroles en dessous.
