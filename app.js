@@ -1,6 +1,7 @@
 import { all, put, deleteScore } from './store.js';
 import { importFile } from './optimize.js';
 import { openViewer } from './viewer.js';
+import { exportAll, unpack, restore } from './backup.js';
 
 const $ = s => document.querySelector(s);
 const list = $('#list'), search = $('#search'), status = $('#status'), fileInput = $('#file');
@@ -79,6 +80,66 @@ fileInput.onchange = async () => {
   refresh();
 };
 search.oninput = render;
+
+// ---------- sauvegarde / restauration ----------
+const backupBtn = $('#backup'), restoreInput = $('#restoreFile');
+let readyFile = null; // sauvegarde prête, si iOS a refusé le partage hors du toucher initial
+
+async function share(file) {
+  if (!navigator.canShare?.({ files: [file] })) {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return;
+  }
+  try {
+    await navigator.share({ files: [file] }); // feuille de partage iOS : « Enregistrer dans Fichiers » → Dropbox
+  } catch (e) {
+    if (e.name === 'NotAllowedError') { // trop de temps depuis le toucher : un second toucher partage tout de suite
+      readyFile = file;
+      backupBtn.textContent = 'Enregistrer la sauvegarde';
+      return;
+    }
+    if (e.name !== 'AbortError') alert(`Sauvegarde non enregistrée : ${e.message}`);
+  }
+  readyFile = null;
+  backupBtn.textContent = 'Sauvegarder';
+}
+
+backupBtn.onclick = async () => {
+  if (readyFile) return share(readyFile);
+  status.hidden = false;
+  status.textContent = 'Préparation de la sauvegarde…';
+  try {
+    const { count, blob } = await exportAll({ bandsVisible: localStorage.getItem('bandsVisible') });
+    if (!count) return alert('Rien à sauvegarder : la bibliothèque est vide.');
+    await share(new File([blob], `partitions-${new Date().toISOString().slice(0, 10)}.partitions`, { type: 'application/octet-stream' }));
+  } finally {
+    status.hidden = true;
+  }
+};
+
+$('#restore').onclick = () => restoreInput.click();
+restoreInput.onchange = async () => {
+  const f = restoreInput.files[0];
+  restoreInput.value = '';
+  if (!f) return;
+  let backup;
+  try { backup = await unpack(f); } catch (e) { return alert(e.message); }
+  const ids = new Set(scores.map(s => s.id)), n = backup.header.scores.length;
+  const replaced = backup.header.scores.filter(s => ids.has(s.id)).length;
+  if (!confirm(`Restaurer ${n} partition(s) : ${n - replaced} ajoutée(s), ${replaced} remplacée(s) par la version sauvegardée. Continuer ?`)) return;
+  status.hidden = false;
+  try {
+    const settings = await restore(backup, (i, total, title) => { status.textContent = `Restauration ${i + 1} / ${total} : ${title}`; });
+    if (settings.bandsVisible != null) localStorage.setItem('bandsVisible', settings.bandsVisible);
+  } catch (e) {
+    alert(`Restauration interrompue : ${e.message}`);
+  } finally {
+    status.hidden = true;
+    refresh();
+  }
+};
 
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;

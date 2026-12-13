@@ -1,8 +1,8 @@
 // Cache-first : l'app marche hors ligne. Incrémenter CACHE à chaque déploiement pour pousser la mise à jour.
-const CACHE = 'partitions-v9';
+const CACHE = 'partitions-v10';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'store.js', 'optimize.js', 'viewer.js',
-  'lyrics.js', 'claude.js', 'music.js', 'vendor/anthropic/sdk.mjs',
+  'lyrics.js', 'claude.js', 'music.js', 'backup.js', 'vendor/anthropic/sdk.mjs',
   'vendor/abcjs/abcjs-basic-min.js', 'vendor/abcjs/abcjs-audio.css',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs',

@@ -42,6 +42,15 @@ The *Écouter* button sends the highlighted strips to Claude, which transcribes 
 - It uses the same API key as the lyrics and needs Internet only for the transcription. Playback works offline.
 - Older iPads with a side mute switch: web audio is silent while the switch is on mute.
 
+### Back up and restore
+
+*Sauvegarder* (library screen) puts the whole library in one `.partitions` file: scores, optimised pages, annotations, voice-part bands, lyrics and note transcriptions. On the iPad, the share sheet opens: choose *Save to Files*, then Dropbox. If iOS asks for a second tap, the button reads *Enregistrer la sauvegarde*: tap it again.
+
+*Restaurer* reads such a file back. A score already in the library is replaced by its saved version, and other scores are left untouched.
+
+- The Claude API key is never included in the backup. After restoring on another device or address, load it again with *Charger la clé*.
+- Data is tied to the site's address. To move the app to another server, back up on the old address, then restore on the new one.
+
 ### Install on your own server
 
 The app is made of static files only, with no build step. The only requirement is **HTTPS**, because iOS only installs web apps and enables offline mode over HTTPS.
@@ -66,7 +75,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v10'; // was v9
+const CACHE = 'partitions-v11'; // was v10
 ```
 
 The app reloads itself the next time it is opened.
@@ -82,13 +91,14 @@ The app reloads itself the next time it is opened.
 | `lyrics.js` | Lyrics extraction with Claude, *Paroles* view |
 | `music.js` | Note transcription to ABC, playback, *Écouter* view |
 | `claude.js` | Shared: API key, Claude client, band cropping |
+| `backup.js` | Backup / restore file format |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
 | `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Piano notes A1–C7 from [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs` | Self-check: `node optimize.test.mjs` |
+| `optimize.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node backup.test.mjs` |
 
 ---
 
@@ -130,6 +140,15 @@ Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les 
 - La même clé API que pour les paroles est utilisée. Internet n'est nécessaire que pour la transcription : la lecture marche hors ligne.
 - Sur les anciens iPad avec un bouton latéral « silencieux » : le son web est coupé tant que ce bouton est sur silencieux.
 
+### Sauvegarder et restaurer
+
+*Sauvegarder* (écran bibliothèque) met toute la bibliothèque dans un seul fichier `.partitions` : partitions, pages optimisées, annotations, bandes pupitre, paroles et transcriptions des notes. Sur l'iPad, la feuille de partage s'ouvre : choisissez *Enregistrer dans Fichiers*, puis Dropbox. Si iOS demande un second toucher, le bouton affiche *Enregistrer la sauvegarde* : touchez-le à nouveau.
+
+*Restaurer* relit ce fichier. Une partition déjà présente est remplacée par sa version sauvegardée, et les autres ne sont pas touchées.
+
+- La clé API Claude n'est jamais incluse dans la sauvegarde. Après une restauration sur un autre appareil ou une autre adresse, rechargez-la avec *Charger la clé*.
+- Les données sont liées à l'adresse du site. Pour changer d'hébergement : sauvegardez sur l'ancienne adresse, puis restaurez sur la nouvelle.
+
 ### Installer sur son propre serveur
 
 L'app se compose uniquement de fichiers statiques, sans étape de compilation. Seule exigence : le **HTTPS**, car iOS n'installe les web apps et n'active le mode hors ligne qu'en HTTPS.
@@ -154,7 +173,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v10'; // était v9
+const CACHE = 'partitions-v11'; // était v10
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -170,10 +189,11 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `lyrics.js` | Extraction des paroles avec Claude, vue *Paroles* |
 | `music.js` | Transcription des notes en ABC, lecture, vue *Écouter* |
 | `claude.js` | Partagé : clé API, client Claude, découpe des bandes |
+| `backup.js` | Format du fichier de sauvegarde / restauration |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
 | `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Notes de piano A1–C7 issues de [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs` | Self-check : `node optimize.test.mjs` |
+| `optimize.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node backup.test.mjs` |
