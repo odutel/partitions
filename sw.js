@@ -1,5 +1,5 @@
 // Cache-first : l'app marche hors ligne. Incrémenter CACHE à chaque déploiement pour pousser la mise à jour.
-const CACHE = 'partitions-v7';
+const CACHE = 'partitions-v8';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'store.js', 'optimize.js', 'viewer.js',
   'lyrics.js', 'claude.js', 'music.js', 'vendor/anthropic/sdk.mjs',

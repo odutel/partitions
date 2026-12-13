@@ -44,16 +44,23 @@ function show() {
   btn.textContent = abc ? 'Re-transcrire' : 'Transcrire les notes';
   abcText.value = abc;
   $('#musicBody').hidden = !abc;
+  // Lecteur recréé à chaque notation : setTune() d'abcjs garde sinon le son de la partition précédente.
+  stopPlayer();
   if (!abc) return msg('Touchez « Transcrire les notes ». Le pupitre doit être surligné avec l\'outil Pupitre. Vérifiez ensuite la partition transcrite : l\'IA peut se tromper de note ou de rythme.');
   const visual = ABCJS.renderAbc('abcScore', abc, { responsive: 'resize', add_classes: true })[0];
   const warnings = visual.warnings?.length ?? 0;
   msg(warnings ? `Notation à vérifier : ${warnings} avertissement(s). Corrigez les notes si besoin.` : '');
-  if (!controller) {
-    controller = new ABCJS.synth.SynthController();
-    controller.load('#abcPlayer', cursor, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
-  }
+  controller = new ABCJS.synth.SynthController();
+  controller.load('#abcPlayer', cursor, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
   Promise.resolve(controller.setTune(visual, false, { soundFontUrl: SOUNDFONT, program: PROGRAM }))
     .catch(e => msg(`Son indisponible : ${e?.message ?? e}`));
+}
+
+// Arrête le son en cours et oublie l'ancien lecteur.
+function stopPlayer() {
+  controller?.destroy();
+  controller = null;
+  $('#abcPlayer').replaceChildren();
 }
 
 // Tête de lecture : une barre verticale dans le SVG de la partition, et la note jouée en couleur.
@@ -140,7 +147,7 @@ $('#abcUpdate').onclick = async () => {
 };
 
 $('#musicBack').onclick = () => {
-  try { controller?.pause(); } catch {} // pas de lecture en cours : rien à arrêter
+  stopPlayer();
   view.hidden = true;
   onClose();
 };
