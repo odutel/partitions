@@ -72,11 +72,13 @@ export async function bandedPages(score, voice) {
 }
 
 // Remplit une liste déroulante avec les pupitres de la partition ; renvoie celui à afficher (le dernier choisi, sinon le premier).
-export async function fillVoices(select, score, text = v => VOICES[v].label) {
+// extra(pupitres) : choix à ajouter en fin de liste, [[valeur, texte], …].
+export async function fillVoices(select, score, text = v => VOICES[v].label, extra = () => []) {
   const voices = voicesOf(score, await bandedPages(score));
   if (!voices.length) voices.push('perso');
-  select.replaceChildren(...voices.map(v => new Option(text(v), v)));
-  select.value = voices.includes(score.part) ? score.part : voices[0];
+  const options = [...voices.map(v => [v, text(v)]), ...extra(voices)];
+  select.replaceChildren(...options.map(([v, label]) => new Option(label, v)));
+  select.value = options.some(([v]) => v === score.part) ? score.part : voices[0];
   return select.value;
 }
 

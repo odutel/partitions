@@ -45,5 +45,6 @@ assert.equal(parseOnly(withTitle('X:1\nK:C\nC4|]', 'Ave'))[0].metaText.title, 'A
 const old = { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], voice: 'basse' };
 assert.deepEqual(part(old, 'perso'), { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], range: 'basse' }, 'anciennes données reprises');
 assert.deepEqual(part(old, 'tenor'), {});
-assert.deepEqual(voicesOf(old, [[0, [{ voice: 'basse' }, { voice: 'soprano' }]]]), ['soprano', 'basse', 'perso']);
+assert.deepEqual(voicesOf(old, [[0, [{ voice: 'basse' }, { voice: 'soprano' }]]]), ['soprano', 'basse'], '« Mon pupitre » masqué quand des voix sont nommées');
+assert.deepEqual(voicesOf(old, [[0, [{}]]]), ['perso']);
 console.log('check: OK');

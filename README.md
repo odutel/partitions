@@ -39,6 +39,7 @@ The *Écouter* button sends the highlighted strips to Claude, which transcribes 
 
 - **All parts at once.** *Tout transcrire* does the notes, then the lyrics, of every highlighted voice part. It asks first, then shows the approximate cost. If a part fails, tap again: only what is missing is redone. Keep the app open meanwhile.
 - The list at the top switches voice parts and shows their state: to transcribe, to check, checked.
+- **Tutti** plays and shows all the transcribed parts together, without AI. If the parts do not have the same number of bars, the app warns that they will drift apart.
 - **Automatic checks** list suspicious spots: bars with the wrong length, notes outside the voice's range, bars without lyrics, parts with different numbers of bars. They do not catch every mistake. Tick *Vérifié* once you have listened and compared; any later change clears it.
 - **Check before trusting it.** The AI can get a note or a rhythm wrong. Compare the transcribed score with the original. To fix a note, open *Corriger les notes*, edit the ABC text and tap *Mettre à jour*.
 - If two voice parts share one staff, choose *Voix haute* (stems up) or *Voix basse* (stems down) before transcribing.
@@ -79,7 +80,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v16'; // was v15
+const CACHE = 'partitions-v17'; // was v16
 ```
 
 The app reloads itself the next time it is opened.
@@ -99,6 +100,7 @@ The app reloads itself the next time it is opened.
 | `voices.js` | Staff naming with Claude |
 | `parts.js` | Voice names and colours, data of each voice part |
 | `check.js` | Automatic checks of a transcription, without AI |
+| `tutti.js` | All voice parts in one score, without AI |
 | `backup.js` | Backup / restore file format |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
@@ -106,7 +108,7 @@ The app reloads itself the next time it is opened.
 | `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Piano notes A1–C7 from [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `tutti.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node tutti.test.mjs`, `node backup.test.mjs` |
 
 ---
 
@@ -145,6 +147,7 @@ Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les 
 
 - **Tous les pupitres d'un coup.** *Tout transcrire* fait les notes, puis les paroles, de chaque pupitre surligné. L'app demande confirmation, puis affiche le coût approximatif. Si un pupitre échoue, touchez à nouveau : seul ce qui manque est refait. Gardez l'app ouverte pendant ce temps.
 - La liste en haut change de pupitre et montre son état : à transcrire, à vérifier, vérifié.
+- **Tutti** joue et affiche ensemble tous les pupitres transcrits, sans IA. Si les pupitres n'ont pas le même nombre de mesures, l'app prévient qu'ils vont se décaler.
 - **Des contrôles automatiques** signalent les endroits suspects : mesures de mauvaise durée, notes hors de la voix, mesures sans paroles, nombres de mesures différents entre pupitres. Ils ne voient pas toutes les erreurs. Cochez *Vérifié* après avoir écouté et comparé ; toute modification ultérieure décoche la case.
 - **Vérifiez avant de vous y fier.** L'IA peut se tromper de note ou de rythme. Comparez la partition transcrite avec l'originale. Pour corriger une note, ouvrez *Corriger les notes*, modifiez le texte ABC puis touchez *Mettre à jour*.
 - Si deux pupitres partagent une portée, choisissez *Voix haute* (hampes en haut) ou *Voix basse* (hampes en bas) avant de transcrire.
@@ -185,7 +188,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v16'; // était v15
+const CACHE = 'partitions-v17'; // était v16
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -205,6 +208,7 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `voices.js` | Nommage des portées avec Claude |
 | `parts.js` | Noms et couleurs des voix, données de chaque pupitre |
 | `check.js` | Contrôles automatiques d'une transcription, sans IA |
+| `tutti.js` | Tous les pupitres en une seule partition, sans IA |
 | `backup.js` | Format du fichier de sauvegarde / restauration |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
@@ -212,4 +216,4 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Notes de piano A1–C7 issues de [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `tutti.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node tutti.test.mjs`, `node backup.test.mjs` |

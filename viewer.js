@@ -201,7 +201,7 @@ const bandAt = ([, y], h = Infinity) => bandsVisible
 
 function chooseVoice(band) {
   if (!band) return;
-  voiceMenu.replaceChildren(...Object.entries(VOICES).map(([v, { label, color }]) => {
+  voiceMenu.replaceChildren(...Object.entries(VOICES).filter(([v]) => v !== 'perso').map(([v, { label, color }]) => {
     const b = document.createElement('button');
     b.textContent = label;
     b.style.background = color;
@@ -210,7 +210,7 @@ function chooseVoice(band) {
       voiceMenu.hidden = true;
       if (v === voiceOf(band) || !marks.bands.includes(band)) return;
       history.push(snapshot());
-      if (v === 'perso') delete band.voice; else band.voice = v;
+      band.voice = v;
       redraw();
       save();
     };

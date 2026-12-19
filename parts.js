@@ -15,8 +15,11 @@ export function part(score, voice) {
   return score.parts[voice] ??= {};
 }
 
+// « Mon pupitre » n'apparaît que si aucune voix n'est nommée ; ses données restent enregistrées.
 // Pupitres surlignés (pages = [[n, bands], …]) ou déjà transcrits, dans l'ordre de la partition.
 export function voicesOf(score, pages) {
   const banded = new Set(pages.flatMap(([, bands]) => bands.map(voiceOf)));
-  return Object.keys(VOICES).filter(v => banded.has(v) || part(score, v).abc || part(score, v).lyrics?.length);
+  const all = Object.keys(VOICES).filter(v => banded.has(v) || part(score, v).abc || part(score, v).lyrics?.length);
+  const named = all.filter(v => v !== 'perso');
+  return named.length ? named : all;
 }

@@ -2,7 +2,8 @@
 // abcjs est chargé par <script> (UMD) et exposé en window.ABCJS.
 import { put } from './store.js';
 import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, fillVoices, cost } from './claude.js';
-import { VOICES, part, voiceOf } from './parts.js';
+import { VOICES, part, voicesOf } from './parts.js';
+import { tutti } from './tutti.js';
 import { check, measures, tidyLyrics, withTitle } from './check.js';
 
 const SOUNDFONT = new URL('./vendor/soundfont/', location.href).href; // abcjs ajoute « <instrument>-mp3/<note>.mp3 »
@@ -49,7 +50,12 @@ export async function openMusic(s, close) {
 }
 
 const state = p => p.checked ? ' ✓ vérifié' : p.abc ? ' · à vérifier' : ' · à transcrire';
-const fillList = async () => { voice = await fillVoices(partSel, score, v => VOICES[v].label + state(part(score, v))); };
+const TUTTI = 'tutti'; // choix d'écoute, pas un pupitre : rien n'est enregistré sous ce nom
+const transcribed = () => Object.keys(VOICES).filter(v => v !== 'perso' && part(score, v).abc);
+const fillList = async () => {
+  voice = await fillVoices(partSel, score, v => VOICES[v].label + state(part(score, v)),
+    () => transcribed().length > 1 ? [[TUTTI, 'Tutti (toutes les voix)']] : []);
+};
 const hasLyrics = abc => /^\s*w:/m.test(abc);
 
 // Garde seulement le code ABC si Claude l'a entouré d'un bloc ```.
@@ -60,9 +66,32 @@ function msg(text) {
   $('#musicMsg').hidden = !text;
 }
 
+// Titre et barres remis en ordre ; enregistré si la partition a été renommée ou si la transcription est plus ancienne.
+function tidy(p) {
+  const abc = p.abc ? withTitle(tidyLyrics(p.abc), score.title) : '';
+  if (p.abc && abc !== p.abc) { p.abc = abc; put('scores', score); }
+  return abc;
+}
+
 function show() {
-  const p = part(score, voice), abc = p.abc ? withTitle(tidyLyrics(p.abc), score.title) : '';
-  if (p.abc && abc !== p.abc) { p.abc = abc; put('scores', score); } // partition renommée, ou transcription plus ancienne
+  const all = voice === TUTTI;
+  for (const el of [btn, $('#voice'), $('#checkedBox'), $('#musicBody details')]) el.hidden = all;
+  if (all) {
+    lyrBtn.hidden = true;
+    $('#musicBody').hidden = false;
+    const names = transcribed(), parts = names.map(v => ({ label: VOICES[v].label, abc: tidy(part(score, v)) }));
+    const visual = play(tutti(parts, score.title, ABCJS.parseOnly));
+    const bad = names.filter(v => !part(score, v).checked).map(v => VOICES[v].label);
+    const tunes = parts.map(p => ABCJS.parseOnly(p.abc)[0]), counts = tunes.map(t => measures(t).length);
+    const uneven = names.flatMap((v, i) => check(tunes[i], v).filter(x => / trop /.test(x)).map(x => `${VOICES[v].label} ${x}`));
+    return msg([
+      new Set(counts).size > 1 && `Les voix vont se décaler : ${names.map((v, i) => `${VOICES[v].label} ${counts[i]}`).join(', ')} mesures.`,
+      uneven.length && `Les voix vont se décaler à partir d'ici : ${uneven.slice(0, 5).join(' ; ')}.`,
+      visual.warnings?.length && `${visual.warnings.length} erreur(s) de notation.`,
+      bad.length && `Pas encore vérifié : ${bad.join(', ')}.`,
+    ].filter(Boolean).join(' '));
+  }
+  const p = part(score, voice), abc = p.abc ? tidy(p) : '';
   $('#voice').value = p.range ?? 'haute';
   checked.checked = !!p.checked;
   btn.textContent = abc ? 'Re-transcrire' : 'Transcrire les notes';
@@ -70,16 +99,21 @@ function show() {
   lyrBtn.textContent = hasLyrics(abc) ? 'Replacer les paroles' : 'Paroles sous les notes';
   abcText.value = abc;
   $('#musicBody').hidden = !abc;
-  // Lecteur recréé à chaque notation : setTune() d'abcjs garde sinon le son de la partition précédente.
-  stopPlayer();
+  if (!abc) stopPlayer();
   if (!abc) return msg('Touchez « Transcrire les notes ». Le pupitre doit être surligné avec l\'outil Pupitre. Vérifiez ensuite la partition transcrite : l\'IA peut se tromper de note ou de rythme.');
-  const visual = ABCJS.renderAbc('abcScore', abc, { responsive: 'resize', add_classes: true })[0];
-  const bad = problems(visual);
+  const bad = problems(play(abc));
   msg(bad.length ? `À contrôler : ${bad.slice(0, 5).join(' ; ')}${bad.length > 5 ? ` ; et ${bad.length - 5} autre(s)` : ''}.` : '');
+}
+
+// Affiche la notation et prépare sa lecture. Lecteur recréé à chaque fois : setTune() d'abcjs garde sinon le son précédent.
+function play(abc) {
+  stopPlayer();
+  const visual = ABCJS.renderAbc('abcScore', abc, { responsive: 'resize', add_classes: true })[0];
   controller = new ABCJS.synth.SynthController();
   controller.load('#abcPlayer', cursor, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
   Promise.resolve(controller.setTune(visual, false, { soundFontUrl: SOUNDFONT, program: PROGRAM }))
     .catch(e => msg(`Son indisponible : ${e?.message ?? e}`));
+  return visual;
 }
 
 function problems(visual) {
@@ -201,7 +235,8 @@ async function addLyrics(v, say) {
 
 // Notes puis paroles de chaque pupitre surligné, en parallèle. Ce qui est déjà fait n'est pas refait.
 async function transcribeAll() {
-  const banded = [...new Set((await bandedPages(score)).flatMap(([, bands]) => bands.map(voiceOf)))];
+  const pages = await bandedPages(score);
+  const banded = voicesOf({ parts: {} }, pages); // seulement les pupitres surlignés
   const todo = banded.filter(v => { const p = part(score, v); return !p.abc || !(p.placed || hasLyrics(p.abc)); });
   if (!banded.length) return msg('Surlignez d\'abord les pupitres : bouton « Détecter » de la partition.');
   if (!todo.length) return msg('Tous les pupitres surlignés sont déjà transcrits.');
