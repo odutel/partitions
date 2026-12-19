@@ -69,3 +69,11 @@ export async function bandedPages(score) {
   }
   return pages;
 }
+
+// shortcut: une seule voix par transcription ; à retirer quand chaque pupitre aura la sienne.
+export function oneVoice(pages) {
+  if (new Set(pages.flatMap(([, bands]) => bands.map(b => b.voice))).size > 1) {
+    throw new Error('plusieurs pupitres sont surlignés. La transcription de chaque pupitre arrive à la prochaine étape');
+  }
+  return pages;
+}

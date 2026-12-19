@@ -1,4 +1,4 @@
-// IndexedDB : scores {id,title,pageCount,createdAt,lastPage}, pages {scoreId,n,blob}, marks {scoreId,n,strokes,bands}
+// IndexedDB : scores {id,title,pageCount,createdAt,lastPage}, pages {scoreId,n,blob}, marks {scoreId,n,strokes,bands[{y1,y2,voice?}]}
 let dbp;
 function db() {
   return dbp ??= new Promise((resolve, reject) => {

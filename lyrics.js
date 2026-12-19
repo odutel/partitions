@@ -1,5 +1,5 @@
 import { put } from './store.js';
-import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages } from './claude.js';
+import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, oneVoice } from './claude.js';
 
 const PROMPT = `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre et la ligne de paroles qui l'accompagne.
 Transcris uniquement les paroles chantées de ce pupitre.
@@ -75,6 +75,7 @@ async function readPage(client, n, bands) {
 
 async function extract() {
   const pages = await bandedPages(score);
+  try { oneVoice(pages); } catch (e) { return msg(`Extraction impossible : ${e.message}.`); }
   if (!pages.length) return msg('Surlignez d\'abord votre pupitre avec l\'outil Pupitre, en couvrant la portée et la ligne de paroles.');
 
   const client = newClient();

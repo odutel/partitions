@@ -1,6 +1,8 @@
 import { get, put } from './store.js';
 import { openLyrics } from './lyrics.js';
 import { openMusic } from './music.js';
+import { AuthenticationError, getKey, pickKey, explain, bandedPages } from './claude.js';
+import { VOICES, detectVoices } from './voices.js';
 
 const SWIPE_NEXT = 'left';    // balayer de la droite vers la gauche = page suivante (convention iOS)
 const MAX_ZOOM = 5;
@@ -98,8 +100,15 @@ function redraw() {
   const W = ink.width, H = ink.height;
   ctx.clearRect(0, 0, W, H);
   if (bandsVisible) {
-    ctx.fillStyle = BAND_COLOR;
-    for (const b of marks.bands) ctx.fillRect(0, b.y1 * H, W, (b.y2 - b.y1) * H);
+    ctx.font = `bold ${Math.round(W * 0.016)}px sans-serif`;
+    ctx.textBaseline = 'top';
+    for (const b of marks.bands) {
+      const v = VOICES[b.voice]; // absent : bande tracée à la main
+      ctx.fillStyle = v?.color ?? BAND_COLOR;
+      ctx.fillRect(0, b.y1 * H, W, (b.y2 - b.y1) * H);
+      ctx.fillStyle = '#1f2a37';
+      if (v) ctx.fillText(v.label, W * 0.004, b.y1 * H + W * 0.003);
+    }
   }
   for (const s of marks.strokes) drawStroke(s, 0);
 }
@@ -276,6 +285,31 @@ $('#lyricsBtn').onclick = () => {
 $('#musicBtn').onclick = () => {
   viewer.hidden = true;
   openMusic(score, () => { viewer.hidden = false; fit(); });
+};
+
+// Surlignage automatique de tous les pupitres, sur toute la partition
+async function detect() {
+  const status = $('#status'), btn = $('#detect');
+  if ((await bandedPages(score)).length && !confirm('Remplacer tous les pupitres déjà surlignés de cette partition ?')) return;
+  btn.disabled = $('#back').disabled = true;
+  status.hidden = false;
+  try {
+    const { sung, total } = await detectVoices(score, t => { status.textContent = t; });
+    if (!bandsVisible) toggleBands();
+    await show(n);
+    alert(`${sung} portées chantées surlignées sur ${total} portées trouvées. Vérifiez les couleurs page par page.`);
+  } catch (e) {
+    alert(e instanceof AuthenticationError
+      ? 'Clé refusée par Claude : chargez une clé valide depuis la vue Paroles (« Charger la clé »).'
+      : `Détection impossible : ${explain(e)}`);
+  } finally {
+    status.hidden = true;
+    btn.disabled = $('#back').disabled = false;
+  }
+}
+$('#detect').onclick = () => {
+  if (getKey()) return detect();
+  pickKey(k => k ? detect() : alert('Ce fichier ne contient pas de clé Claude (elle commence par sk-ant-).'));
 };
 
 // Pédalier Bluetooth / clavier

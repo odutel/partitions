@@ -1,7 +1,7 @@
 // Vue « Écouter » : Claude transcrit le pupitre surligné en notation ABC, abcjs l'affiche et la joue.
 // abcjs est chargé par <script> (UMD) et exposé en window.ABCJS.
 import { put } from './store.js';
-import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages } from './claude.js';
+import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, oneVoice } from './claude.js';
 
 const SOUNDFONT = new URL('./vendor/soundfont/', location.href).href; // abcjs ajoute « <instrument>-mp3/<note>.mp3 »
 const PROGRAM = 0;      // 0 = piano. Pour un autre instrument (52 = choir_aahs), copier ses notes dans vendor/soundfont/.
@@ -110,7 +110,7 @@ const cursor = {
 
 // Envoie toutes les bandes (chaque page précédée de « Page N »), puis la consigne ; renvoie l'ABC de la réponse.
 async function askAbc(instructions, waitText) {
-  const pages = await bandedPages(score);
+  const pages = oneVoice(await bandedPages(score));
   if (!pages.length) throw new Error('surlignez d\'abord votre pupitre avec l\'outil Pupitre');
   if (pages.reduce((s, [, b]) => s + b.length, 0) > MAX_IMAGES) throw new Error(`trop de bandes (plus de ${MAX_IMAGES}) : retirez-en quelques-unes`);
   const content = [];

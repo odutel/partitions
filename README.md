@@ -16,10 +16,11 @@ A web app for choir singers to read sheet music on a tablet or computer. It work
 - **Page turning.** Swipe right-to-left for the next page and left-to-right for the previous one. Arrow and Page Up/Down keys also work, so a Bluetooth page-turner pedal can be used.
 - **Pinch to zoom.** Double-tap resets the zoom.
 - **Highlight your voice part.** The *Pupitre* tool draws a translucent yellow band across a staff, and the 👁 button shows or hides the bands.
+- **Highlight every voice part automatically (optional, being tested).** *Détecter* finds the staves of the whole score, then Claude names them: soprano, alto, tenor, bass or other voice, each with its own colour. Instrument staves are left out. Check the result page by page; remove a wrong band with the eraser.
 - **Annotate** with Apple Pencil (always active) or with a finger (*Doigt* mode). The app has red and blue pens, an eraser and undo.
 - **Lyrics as text (optional).** The *Paroles* button reads the lyrics under your highlighted voice part with Claude (Anthropic's AI) and shows them as large, editable text you can copy.
 
-All data stays on the iPad. The only exception is lyrics extraction, which sends the highlighted strips to the Anthropic API when you ask for it.
+All data stays on the iPad. The only exceptions are the Claude features, when you ask for them: lyrics and note transcription send the highlighted strips to the Anthropic API, and *Détecter* sends the whole pages.
 
 ### Lyrics extraction (optional)
 
@@ -75,7 +76,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v11'; // was v10
+const CACHE = 'partitions-v12'; // was v11
 ```
 
 The app reloads itself the next time it is opened.
@@ -91,6 +92,8 @@ The app reloads itself the next time it is opened.
 | `lyrics.js` | Lyrics extraction with Claude, *Paroles* view |
 | `music.js` | Note transcription to ABC, playback, *Écouter* view |
 | `claude.js` | Shared: API key, Claude client, band cropping |
+| `detect.js` | Staff detection, without AI |
+| `voices.js` | Voice names and colours, staff naming with Claude |
 | `backup.js` | Backup / restore file format |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
@@ -98,7 +101,7 @@ The app reloads itself the next time it is opened.
 | `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Piano notes A1–C7 from [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node detect.test.mjs`, `node backup.test.mjs` |
 
 ---
 
@@ -114,10 +117,11 @@ Une web app pour lire ses partitions de chorale sur une tablette ou ordinateur. 
 - **Tourner les pages.** On balaie de la droite vers la gauche pour la page suivante, de la gauche vers la droite pour la précédente. Les flèches et Page préc./suiv. du clavier marchent aussi, donc on peut utiliser un pédalier Bluetooth.
 - **Zoom** en pinçant. Un double-tap revient au zoom normal.
 - **Mettre son pupitre en exergue.** L'outil *Pupitre* trace une bande jaune translucide sur une portée, et le bouton 👁 affiche ou masque les bandes.
+- **Surligner tous les pupitres automatiquement (optionnel, en test).** *Détecter* trouve les portées de toute la partition, puis Claude les nomme : soprano, alto, ténor, basse ou autre voix, chacune avec sa couleur. Les portées d'instrument sont ignorées. Vérifiez le résultat page par page ; la gomme retire une bande fausse.
 - **Annotations** à l'Apple Pencil (toujours actif) ou au doigt (mode *Doigt*). L'app propose des stylos rouge et bleu, une gomme et l'annulation.
 - **Paroles en texte (optionnel).** Le bouton *Paroles* fait lire par Claude (l'IA d'Anthropic) les paroles du pupitre surligné et les affiche en gros caractères, modifiables et copiables.
 
-Toutes les données restent sur l'iPad. Seule exception : l'extraction des paroles envoie les bandes surlignées à l'API d'Anthropic, quand vous la demandez.
+Toutes les données restent sur l'iPad. Seules exceptions, quand vous les demandez : les paroles et la transcription envoient les bandes surlignées à l'API d'Anthropic, et *Détecter* envoie les pages entières.
 
 ### Extraction des paroles (optionnel)
 
@@ -173,7 +177,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v11'; // était v10
+const CACHE = 'partitions-v12'; // était v11
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -189,6 +193,8 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `lyrics.js` | Extraction des paroles avec Claude, vue *Paroles* |
 | `music.js` | Transcription des notes en ABC, lecture, vue *Écouter* |
 | `claude.js` | Partagé : clé API, client Claude, découpe des bandes |
+| `detect.js` | Repérage des portées, sans IA |
+| `voices.js` | Noms et couleurs des voix, nommage des portées avec Claude |
 | `backup.js` | Format du fichier de sauvegarde / restauration |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
@@ -196,4 +202,4 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Notes de piano A1–C7 issues de [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node detect.test.mjs`, `node backup.test.mjs` |
