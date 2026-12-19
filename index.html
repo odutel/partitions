@@ -53,12 +53,14 @@
       <div id="bandPreview" hidden></div>
     </div>
   </div>
+  <div id="voiceMenu" hidden></div>
 </section>
 
 <section id="lyrics" hidden>
   <header class="bar">
     <button id="lyricsBack">‹ Partition</button>
     <span id="ltitle"></span>
+    <select id="lyricsPart" title="Pupitre"></select>
     <button id="extract">Extraire les paroles</button>
     <button id="copy" hidden>Copier</button>
     <button id="loadKey">Charger la clé</button>
@@ -72,15 +74,18 @@
   <header class="bar">
     <button id="musicBack">‹ Partition</button>
     <span id="mtitle"></span>
+    <select id="part" title="Pupitre"></select>
     <select id="voice" title="Voix à transcrire si deux voix partagent la portée">
       <option value="haute">Voix haute</option>
       <option value="basse">Voix basse</option>
     </select>
     <button id="transcribe">Transcrire les notes</button>
     <button id="lyricsAbc" hidden>Paroles sous les notes</button>
+    <button id="transcribeAll">Tout transcrire</button>
   </header>
   <p id="musicMsg" hidden></p>
   <div id="musicBody" hidden>
+    <label id="checkedBox"><input id="checked" type="checkbox"> Vérifié : j'ai écouté et comparé à l'original</label>
     <div id="abcPlayer" class="abcjs-large"></div>
     <div id="abcScore"></div>
     <details>

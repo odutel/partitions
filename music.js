@@ -1,20 +1,22 @@
 // Vue « Écouter » : Claude transcrit le pupitre surligné en notation ABC, abcjs l'affiche et la joue.
 // abcjs est chargé par <script> (UMD) et exposé en window.ABCJS.
 import { put } from './store.js';
-import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, oneVoice } from './claude.js';
+import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, fillVoices, cost } from './claude.js';
+import { VOICES, part, voiceOf } from './parts.js';
+import { check, measures } from './check.js';
 
 const SOUNDFONT = new URL('./vendor/soundfont/', location.href).href; // abcjs ajoute « <instrument>-mp3/<note>.mp3 »
 const PROGRAM = 0;      // 0 = piano. Pour un autre instrument (52 = choir_aahs), copier ses notes dans vendor/soundfont/.
 const MAX_IMAGES = 90;  // l'API accepte 100 images par requête
 
-const prompt = voice => `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre (avec sa ligne de paroles). Un texte « Page N » précède les bandes de chaque page.
+const prompt = (name, range) => `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre (avec sa ligne de paroles). Un texte « Page N » précède les bandes de chaque page.${name ? ` Pupitre : ${name}.` : ''} Si un bout de portée ou de paroles d'un pupitre voisin dépasse en haut ou en bas d'une image, ignore-le.
 Transcris en notation ABC (standard 2.1) la ligne mélodique de ce pupitre, pour qu'elle puisse être jouée.
 - En-têtes : X:1, T:, M: (mesure), L:1/8, Q: (tempo indiqué, sinon une valeur raisonnable comme 1/4=80), puis K: avec la tonalité de l'armure et la clé (clef=treble, clef=bass, ou clef=treble-8 pour une clé de sol octaviée de ténor).
 - Hauteurs exactes à l'octave près, en tenant compte de la clé, de l'armure et des altérations accidentelles (valables jusqu'à la fin de la mesure).
 - Durées exactes : notes pointées, silences (z), liaisons de prolongation (-), triolets ((3), levée éventuelle. Chaque mesure complète doit totaliser la durée indiquée par la mesure.
 - Indique les changements de mesure, de tonalité ou de tempo à l'endroit où ils apparaissent.
 - Une ligne ABC par bande, avec les barres de mesure et les reprises (|: :|) si présentes.
-- Si la portée contient deux voix (hampes vers le haut et vers le bas), ne transcris que la voix ${voice === 'basse' ? 'basse (hampes vers le bas)' : 'haute (hampes vers le haut)'}.
+- Si la portée contient deux voix (hampes vers le haut et vers le bas), ne transcris que la voix ${range === 'basse' ? 'basse (hampes vers le bas)' : 'haute (hampes vers le haut)'}.
 - N'inclus ni paroles ni accords.
 Réponds uniquement avec le code ABC, sans commentaire.`;
 
@@ -34,16 +36,21 @@ Réponds uniquement avec le code ABC complet.`;
 
 const $ = s => document.querySelector(s);
 const view = $('#music'), status = $('#status'), btn = $('#transcribe'), lyrBtn = $('#lyricsAbc'), abcText = $('#abcText');
-let score, onClose, controller;
+const allBtn = $('#transcribeAll'), partSel = $('#part'), checked = $('#checked');
+let score, onClose, controller, voice, spent = 0;
 
-export function openMusic(s, close) {
+export async function openMusic(s, close) {
   score = s;
   onClose = close;
   $('#mtitle').textContent = s.title;
-  $('#voice').value = s.voice ?? 'haute';
   view.hidden = false;
+  await fillList();
   show();
 }
+
+const state = p => p.checked ? ' ✓ vérifié' : p.abc ? ' · à vérifier' : ' · à transcrire';
+const fillList = async () => { voice = await fillVoices(partSel, score, v => VOICES[v].label + state(part(score, v))); };
+const hasLyrics = abc => /^\s*w:/m.test(abc);
 
 // Garde seulement le code ABC si Claude l'a entouré d'un bloc ```.
 export const cleanAbc = text => (text.match(/```(?:abc)?[^\n]*\n([\s\S]*?)```/)?.[1] ?? text).trim();
@@ -54,22 +61,31 @@ function msg(text) {
 }
 
 function show() {
-  const abc = score.abc ?? '';
+  const p = part(score, voice), abc = p.abc ?? '';
+  $('#voice').value = p.range ?? 'haute';
+  checked.checked = !!p.checked;
   btn.textContent = abc ? 'Re-transcrire' : 'Transcrire les notes';
   lyrBtn.hidden = !abc;
-  lyrBtn.textContent = /^\s*w:/m.test(abc) ? 'Replacer les paroles' : 'Paroles sous les notes';
+  lyrBtn.textContent = hasLyrics(abc) ? 'Replacer les paroles' : 'Paroles sous les notes';
   abcText.value = abc;
   $('#musicBody').hidden = !abc;
   // Lecteur recréé à chaque notation : setTune() d'abcjs garde sinon le son de la partition précédente.
   stopPlayer();
   if (!abc) return msg('Touchez « Transcrire les notes ». Le pupitre doit être surligné avec l\'outil Pupitre. Vérifiez ensuite la partition transcrite : l\'IA peut se tromper de note ou de rythme.');
   const visual = ABCJS.renderAbc('abcScore', abc, { responsive: 'resize', add_classes: true })[0];
-  const warnings = visual.warnings?.length ?? 0;
-  msg(warnings ? `Notation à vérifier : ${warnings} avertissement(s). Corrigez les notes si besoin.` : '');
+  const bad = problems(visual);
+  msg(bad.length ? `À contrôler : ${bad.slice(0, 5).join(' ; ')}${bad.length > 5 ? ` ; et ${bad.length - 5} autre(s)` : ''}.` : '');
   controller = new ABCJS.synth.SynthController();
   controller.load('#abcPlayer', cursor, { displayPlay: true, displayProgress: true, displayWarp: true, displayRestart: true, displayLoop: true });
   Promise.resolve(controller.setTune(visual, false, { soundFontUrl: SOUNDFONT, program: PROGRAM }))
     .catch(e => msg(`Son indisponible : ${e?.message ?? e}`));
+}
+
+function problems(visual) {
+  const bad = check(visual, voice, Object.entries(score.parts)
+    .filter(([v, p]) => v !== voice && v !== 'perso' && p.abc).map(([, p]) => measures(ABCJS.parseOnly(p.abc)[0]).length));
+  const warnings = visual.warnings?.length ?? 0;
+  return warnings ? [`${warnings} erreur(s) de notation`, ...bad] : bad;
 }
 
 // Arrête le son en cours et oublie l'ancien lecteur.
@@ -109,9 +125,9 @@ const cursor = {
 };
 
 // Envoie toutes les bandes (chaque page précédée de « Page N »), puis la consigne ; renvoie l'ABC de la réponse.
-async function askAbc(instructions, waitText) {
-  const pages = oneVoice(await bandedPages(score));
-  if (!pages.length) throw new Error('surlignez d\'abord votre pupitre avec l\'outil Pupitre');
+async function askAbc(v, instructions, waitText) {
+  const pages = await bandedPages(score, v);
+  if (!pages.length) throw new Error('surlignez d\'abord ce pupitre avec l\'outil Pupitre');
   if (pages.reduce((s, [, b]) => s + b.length, 0) > MAX_IMAGES) throw new Error(`trop de bandes (plus de ${MAX_IMAGES}) : retirez-en quelques-unes`);
   const content = [];
   for (const [i, [n, bands]] of pages.entries()) {
@@ -128,6 +144,7 @@ async function askAbc(instructions, waitText) {
     ...FALLBACK,
     messages: [{ role: 'user', content }],
   }).finalMessage();
+  spent += cost(res.usage);
   if (res.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette partition');
   if (res.stop_reason === 'max_tokens') throw new Error('partition trop longue : surlignez moins de pages');
   const abc = cleanAbc(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
@@ -135,55 +152,105 @@ async function askAbc(instructions, waitText) {
   return abc;
 }
 
-// Boutons bloqués et message d'attente pendant une requête ; erreurs affichées dans la vue.
+// Vue bloquée pendant une requête (la partition ne doit pas changer) ; erreurs affichées dans la vue.
 async function run(label, task) {
-  btn.disabled = lyrBtn.disabled = true;
+  const controls = [btn, lyrBtn, allBtn, partSel, checked, $('#musicBack'), $('#abcUpdate')];
+  for (const c of controls) c.disabled = true;
   status.hidden = false;
   msg('');
+  spent = 0;
+  const lock = await navigator.wakeLock?.request('screen').catch(() => null); // l'iPad en veille couperait la requête
+  let note = '';
   try {
     await task();
   } catch (e) {
-    msg(e instanceof AuthenticationError
+    note = e instanceof AuthenticationError
       ? 'Clé refusée par Claude : chargez une clé valide depuis la vue Paroles (« Charger la clé »).'
-      : `${label} impossible : ${explain(e)}`);
+      : `${label} impossible : ${explain(e)}.`;
   } finally {
+    lock?.release();
+    for (const c of controls) c.disabled = false;
     status.hidden = true;
-    btn.disabled = lyrBtn.disabled = false;
   }
+  await fillList();
+  show();
+  if (spent) note += ` Coût de l'opération : environ ${spent.toFixed(2).replace('.', ',')} $.`;
+  if (note) msg(`${note.trim()} ${$('#musicMsg').textContent}`.trim());
 }
 
-const transcribe = () => run('Transcription', async () => {
-  const voice = $('#voice').value;
-  score.abc = await askAbc(prompt(voice), 'Transcription des notes… (une à deux minutes)');
-  score.voice = voice;
+async function transcribe(v, range, say) {
+  const name = v === 'perso' || v === 'autre' ? '' : VOICES[v].label;
+  const abc = await askAbc(v, prompt(name, range), say);
+  Object.assign(part(score, v), { abc, range, placed: false, checked: false });
   await put('scores', score);
-  show();
-});
+}
 
 // L'ABC sans ses lignes de paroles ni espaces : sert à vérifier que Claude n'a touché aucune note.
 const musicOnly = abc => abc.split('\n').filter(l => !/^\s*[wW]:/.test(l)).map(l => l.replace(/\s+/g, '')).filter(Boolean).join('\n');
 
-const addLyrics = () => run('Pose des paroles', async () => {
-  const notes = score.abc.split('\n').filter(l => !/^\s*[wW]:/.test(l)).join('\n'); // anciennes paroles retirées
-  const ref = (score.lyrics ?? []).map(l => l.text).join('\n');
-  const abc = await askAbc(lyricsPrompt(notes, ref), 'Pose des paroles sous les notes… (une à deux minutes)');
+async function addLyrics(v, say) {
+  const p = part(score, v);
+  const notes = p.abc.split('\n').filter(l => !/^\s*[wW]:/.test(l)).join('\n'); // anciennes paroles retirées
+  const ref = (p.lyrics ?? []).map(l => l.text).join('\n');
+  const abc = await askAbc(v, lyricsPrompt(notes, ref), say);
   if (musicOnly(abc) !== musicOnly(notes)) throw new Error('Claude a modifié des notes en posant les paroles. Rien n\'a été changé : réessayez');
-  score.abc = abc;
+  Object.assign(p, { abc, placed: true, checked: false });
   await put('scores', score);
-  show();
-});
+}
 
-// Les deux actions demandent une clé ; sans clé, ouvrir le sélecteur dans le même toucher (iOS).
+// Notes puis paroles de chaque pupitre surligné, en parallèle. Ce qui est déjà fait n'est pas refait.
+async function transcribeAll() {
+  const banded = [...new Set((await bandedPages(score)).flatMap(([, bands]) => bands.map(voiceOf)))];
+  const todo = banded.filter(v => { const p = part(score, v); return !p.abc || !(p.placed || hasLyrics(p.abc)); });
+  if (!banded.length) return msg('Surlignez d\'abord les pupitres : bouton « Détecter » de la partition.');
+  if (!todo.length) return msg('Tous les pupitres surlignés sont déjà transcrits.');
+  const names = todo.map(v => VOICES[v].label).join(', ');
+  if (!confirm(`Transcrire : ${names} ?\n\nDeux requêtes payantes au plus par pupitre. Gardez l'app ouverte pendant l'opération.`)) return;
+  await run('Transcription', async () => {
+    let done = 0;
+    const errors = [], say = () => `Transcription de ${todo.length} pupitre(s) : ${done} terminé(s)… (quelques minutes)`;
+    const results = await Promise.allSettled(todo.map(async v => {
+      try {
+        if (!part(score, v).abc) await transcribe(v, part(score, v).range ?? 'haute', say());
+        await addLyrics(v, say());
+      } catch (e) {
+        if (e instanceof AuthenticationError) throw e;
+        errors.push(`${VOICES[v].label} : ${explain(e)}`);
+      }
+      done++;
+      status.textContent = say();
+    }));
+    const refused = results.find(r => r.status === 'rejected'); // attendu jusqu'au bout : aucune requête ne reste en cours
+    if (refused) throw refused.reason;
+    if (errors.length) throw new Error(`${errors.join(' ; ')}. Touchez « Tout transcrire » pour reprendre ce qui manque`);
+  });
+}
+
+// Ces actions demandent une clé ; sans clé, ouvrir le sélecteur dans le même toucher (iOS).
 const withKey = action => () => {
   if (getKey()) return action();
   pickKey(k => k ? action() : msg('Ce fichier ne contient pas de clé Claude (elle commence par sk-ant-).'));
 };
-btn.onclick = withKey(transcribe);
-lyrBtn.onclick = withKey(addLyrics);
+btn.onclick = withKey(() => run('Transcription', () => transcribe(voice, $('#voice').value, 'Transcription des notes… (une à deux minutes)')));
+lyrBtn.onclick = withKey(() => run('Pose des paroles', () => addLyrics(voice, 'Pose des paroles sous les notes… (une à deux minutes)')));
+allBtn.onclick = withKey(transcribeAll);
+
+partSel.onchange = () => {
+  voice = score.part = partSel.value;
+  put('scores', score);
+  show();
+};
+
+checked.onchange = async () => {
+  part(score, voice).checked = checked.checked;
+  await put('scores', score);
+  await fillList();
+};
 
 $('#abcUpdate').onclick = async () => {
-  score.abc = abcText.value.trim();
+  Object.assign(part(score, voice), { abc: abcText.value.trim(), checked: false });
   await put('scores', score);
+  await fillList();
   show();
 };
 

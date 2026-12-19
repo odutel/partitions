@@ -1,6 +1,7 @@
 // Code partagé par les paroles et l'écoute : clé API, client Claude, erreurs, découpe des bandes.
 import Anthropic, { AuthenticationError, RateLimitError, APIConnectionError, APIError } from './vendor/anthropic/sdk.mjs';
 import { get } from './store.js';
+import { VOICES, voiceOf, voicesOf } from './parts.js';
 
 export { AuthenticationError };
 export const MODEL = 'claude-opus-5-5';
@@ -60,20 +61,24 @@ export async function cropBands(score, n, bands) {
   return images;
 }
 
-// Pages de la partition qui ont au moins une bande pupitre : [[n, bands], ...]
-export async function bandedPages(score) {
+// Pages qui ont au moins une bande (de ce pupitre, si voice est donné) : [[n, bands], ...]
+export async function bandedPages(score, voice) {
   const pages = [];
   for (let n = 0; n < score.pageCount; n++) {
-    const m = await get('marks', [score.id, n]);
-    if (m?.bands.length) pages.push([n, m.bands]);
+    const bands = (await get('marks', [score.id, n]))?.bands.filter(b => !voice || voiceOf(b) === voice) ?? [];
+    if (bands.length) pages.push([n, bands]);
   }
   return pages;
 }
 
-// shortcut: une seule voix par transcription ; à retirer quand chaque pupitre aura la sienne.
-export function oneVoice(pages) {
-  if (new Set(pages.flatMap(([, bands]) => bands.map(b => b.voice))).size > 1) {
-    throw new Error('plusieurs pupitres sont surlignés. La transcription de chaque pupitre arrive à la prochaine étape');
-  }
-  return pages;
+// Remplit une liste déroulante avec les pupitres de la partition ; renvoie celui à afficher (le dernier choisi, sinon le premier).
+export async function fillVoices(select, score, text = v => VOICES[v].label) {
+  const voices = voicesOf(score, await bandedPages(score));
+  if (!voices.length) voices.push('perso');
+  select.replaceChildren(...voices.map(v => new Option(text(v), v)));
+  select.value = voices.includes(score.part) ? score.part : voices[0];
+  return select.value;
 }
+
+// Coût d'une réponse en dollars, au tarif de MODEL (4 $ / 20 $ par million de jetons en entrée / sortie).
+export const cost = u => (u.input_tokens * 4 + u.output_tokens * 20) / 1e6;

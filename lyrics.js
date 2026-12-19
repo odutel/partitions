@@ -1,9 +1,11 @@
 import { put } from './store.js';
-import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, oneVoice } from './claude.js';
+import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, fillVoices } from './claude.js';
+import { part } from './parts.js';
 
 const PROMPT = `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre et la ligne de paroles qui l'accompagne.
 Transcris uniquement les paroles chantées de ce pupitre.
 - Recolle les syllabes séparées par des tirets ou des espaces en mots entiers (« ve - rum » devient « verum »).
+- Ignore les bouts de portée ou de paroles d'un pupitre voisin qui dépassent en haut ou en bas d'une image.
 - Ignore les notes, nuances, indications de tempo, numéros de mesure, titres et noms de pupitres.
 - Écris une ligne de texte par image, dans l'ordre des images. S'il y a plusieurs couplets superposés, écris chaque couplet sur sa propre ligne, précédée de son numéro.
 - Garde la langue d'origine (latin, français, anglais…) et sa ponctuation.
@@ -12,16 +14,21 @@ Réponds seulement avec les paroles, sans commentaire.`;
 
 const $ = s => document.querySelector(s);
 const view = $('#lyrics'), list = $('#lyricsList'), status = $('#status'), extractBtn = $('#extract');
-let score, onClose;
+let score, onClose, voice;
 
-export function openLyrics(s, close) {
+export async function openLyrics(s, close) {
   score = s;
   onClose = close;
   $('#ltitle').textContent = s.title;
   view.hidden = false;
   showKey();
+  voice = await fillVoices($('#lyricsPart'), s);
+  start();
+}
+
+function start() {
   render();
-  msg(score.lyrics?.length ? '' : 'Touchez « Extraire les paroles ». La bande Pupitre doit couvrir la portée et la ligne de paroles en dessous.');
+  msg(part(score, voice).lyrics?.length ? '' : 'Touchez « Extraire les paroles ». La bande Pupitre doit couvrir la portée et la ligne de paroles en dessous.');
 }
 
 function msg(text) {
@@ -43,7 +50,7 @@ function keyLoaded(k) {
 }
 
 function render() {
-  const ls = score.lyrics ?? [];
+  const ls = part(score, voice).lyrics ?? [];
   extractBtn.textContent = ls.length ? 'Ré-extraire' : 'Extraire les paroles';
   $('#copy').hidden = !ls.length;
   list.replaceChildren(...ls.map(l => {
@@ -74,14 +81,13 @@ async function readPage(client, n, bands) {
 }
 
 async function extract() {
-  const pages = await bandedPages(score);
-  try { oneVoice(pages); } catch (e) { return msg(`Extraction impossible : ${e.message}.`); }
+  const p = part(score, voice), pages = await bandedPages(score, voice);
   if (!pages.length) return msg('Surlignez d\'abord votre pupitre avec l\'outil Pupitre, en couvrant la portée et la ligne de paroles.');
 
   const client = newClient();
-  const byPage = new Map((score.lyrics ?? []).map(l => [l.n, l])); // une page en échec garde son ancien texte
+  const byPage = new Map((p.lyrics ?? []).map(l => [l.n, l])); // une page en échec garde son ancien texte
   const errors = [];
-  extractBtn.disabled = true;
+  extractBtn.disabled = $('#lyricsPart').disabled = $('#lyricsBack').disabled = true;
   status.hidden = false;
   msg('');
   try {
@@ -94,13 +100,13 @@ async function extract() {
         errors.push(`page ${n + 1} : ${explain(e)}`);
       }
     }
-    score.lyrics = [...byPage.values()].sort((a, b) => a.n - b.n);
+    p.lyrics = [...byPage.values()].sort((a, b) => a.n - b.n);
     await put('scores', score);
     render();
     msg(errors.length ? `Pas pu lire ${errors.join(' ; ')}` : '');
   } finally {
     status.hidden = true;
-    extractBtn.disabled = false;
+    extractBtn.disabled = $('#lyricsPart').disabled = $('#lyricsBack').disabled = false;
   }
 }
 
@@ -110,8 +116,10 @@ extractBtn.onclick = () => {
 };
 $('#loadKey').onclick = () => pickKey(keyLoaded);
 
+$('#lyricsPart').onchange = e => { voice = score.part = e.target.value; put('scores', score); start(); };
+
 $('#copy').onclick = async () => {
-  await navigator.clipboard.writeText(score.lyrics.map(l => l.text).join('\n\n'));
+  await navigator.clipboard.writeText(part(score, voice).lyrics.map(l => l.text).join('\n\n'));
   msg('Paroles copiées.');
 };
 

@@ -1,15 +1,8 @@
 // Surlignage automatique : detect.js trouve les portées, Claude leur donne un nom de pupitre.
 import { get, put } from './store.js';
 import { MODEL, FALLBACK, newClient } from './claude.js';
+import { VOICES } from './parts.js';
 import { findStaves, staffBands } from './detect.js';
-
-export const VOICES = {
-  soprano: { label: 'Soprano', color: 'rgba(255, 120, 160, 0.4)' },
-  alto: { label: 'Alto', color: 'rgba(255, 190, 60, 0.45)' },
-  tenor: { label: 'Ténor', color: 'rgba(90, 200, 120, 0.4)' },
-  basse: { label: 'Basse', color: 'rgba(90, 160, 255, 0.4)' },
-  autre: { label: 'Autre voix', color: 'rgba(170, 130, 230, 0.4)' },
-};
 
 const MAX_PAGES = 60;     // images d'une même requête : reste sous 100 images et 32 Mo
 const SEND_W = 1400;      // largeur envoyée : moins de 2000 px de côté, exigé au-delà de 20 images
@@ -28,7 +21,7 @@ const SCHEMA = {
         properties: {
           page: { type: 'integer' },
           staff: { type: 'integer' },
-          voice: { type: 'string', enum: [...Object.keys(VOICES), 'instrument'] },
+          voice: { type: 'string', enum: [...Object.keys(VOICES).filter(v => v !== 'perso'), 'instrument'] },
         },
       },
     },

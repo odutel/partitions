@@ -16,7 +16,7 @@ A web app for choir singers to read sheet music on a tablet or computer. It work
 - **Page turning.** Swipe right-to-left for the next page and left-to-right for the previous one. Arrow and Page Up/Down keys also work, so a Bluetooth page-turner pedal can be used.
 - **Pinch to zoom.** Double-tap resets the zoom.
 - **Highlight your voice part.** The *Pupitre* tool draws a translucent yellow band across a staff, and the 👁 button shows or hides the bands.
-- **Highlight every voice part automatically (optional, being tested).** *Détecter* finds the staves of the whole score, then Claude names them: soprano, alto, tenor, bass or other voice, each with its own colour. Instrument staves are left out. Check the result page by page; remove a wrong band with the eraser.
+- **Highlight every voice part automatically (optional).** *Détecter* finds the staves of the whole score, then Claude names them: soprano, alto, tenor, bass or other voice, each with its own colour. Instrument staves are left out. Check the result page by page. To change a band's voice, tap its label and pick another one; the eraser removes a band.
 - **Annotate** with Apple Pencil (always active) or with a finger (*Doigt* mode). The app has red and blue pens, an eraser and undo.
 - **Lyrics as text (optional).** The *Paroles* button reads the lyrics under your highlighted voice part with Claude (Anthropic's AI) and shows them as large, editable text you can copy.
 
@@ -33,10 +33,13 @@ All data stays on the iPad. The only exceptions are the Claude features, when yo
 4. Highlight your voice part with the *Pupitre* tool. Each band must cover the staff **and** the lyrics line below it.
 5. Tap *Extraire les paroles*. This needs Internet once; the text is then stored for offline use. It costs a few cents per page.
 
-### Listen to your part (prototype)
+### Listen to each voice part
 
 The *Écouter* button sends the highlighted strips to Claude, which transcribes the notes into [ABC notation](https://abcnotation.com). The app then shows the transcription as a clean score and plays it with a piano sound, keeping the rhythm. The tempo is adjustable in %.
 
+- **All parts at once.** *Tout transcrire* does the notes, then the lyrics, of every highlighted voice part. It asks first, then shows the approximate cost. If a part fails, tap again: only what is missing is redone. Keep the app open meanwhile.
+- The list at the top switches voice parts and shows their state: to transcribe, to check, checked.
+- **Automatic checks** list suspicious spots: bars with the wrong length, notes outside the voice's range, parts with different numbers of bars. They do not catch every mistake. Tick *Vérifié* once you have listened and compared; any later change clears it.
 - **Check before trusting it.** The AI can get a note or a rhythm wrong. Compare the transcribed score with the original. To fix a note, open *Corriger les notes*, edit the ABC text and tap *Mettre à jour*.
 - If two voice parts share one staff, choose *Voix haute* (stems up) or *Voix basse* (stems down) before transcribing.
 - *Paroles sous les notes* then asks Claude to place each syllable under its note, from the original strips. It uses your checked lyrics (*Paroles* view) for spelling. Your note corrections are kept: if Claude changes a single note, the result is rejected.
@@ -76,7 +79,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v13'; // was v12
+const CACHE = 'partitions-v14'; // was v13
 ```
 
 The app reloads itself the next time it is opened.
@@ -93,7 +96,9 @@ The app reloads itself the next time it is opened.
 | `music.js` | Note transcription to ABC, playback, *Écouter* view |
 | `claude.js` | Shared: API key, Claude client, band cropping |
 | `detect.js` | Staff detection, without AI |
-| `voices.js` | Voice names and colours, staff naming with Claude |
+| `voices.js` | Staff naming with Claude |
+| `parts.js` | Voice names and colours, data of each voice part |
+| `check.js` | Automatic checks of a transcription, without AI |
 | `backup.js` | Backup / restore file format |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
@@ -101,7 +106,7 @@ The app reloads itself the next time it is opened.
 | `vendor/anthropic/` | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, bundled (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Piano notes A1–C7 from [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `detect.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node detect.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `backup.test.mjs` | Self-checks: `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node backup.test.mjs` |
 
 ---
 
@@ -117,7 +122,7 @@ Une web app pour lire ses partitions de chorale sur une tablette ou ordinateur. 
 - **Tourner les pages.** On balaie de la droite vers la gauche pour la page suivante, de la gauche vers la droite pour la précédente. Les flèches et Page préc./suiv. du clavier marchent aussi, donc on peut utiliser un pédalier Bluetooth.
 - **Zoom** en pinçant. Un double-tap revient au zoom normal.
 - **Mettre son pupitre en exergue.** L'outil *Pupitre* trace une bande jaune translucide sur une portée, et le bouton 👁 affiche ou masque les bandes.
-- **Surligner tous les pupitres automatiquement (optionnel, en test).** *Détecter* trouve les portées de toute la partition, puis Claude les nomme : soprano, alto, ténor, basse ou autre voix, chacune avec sa couleur. Les portées d'instrument sont ignorées. Vérifiez le résultat page par page ; la gomme retire une bande fausse.
+- **Surligner tous les pupitres automatiquement (optionnel).** *Détecter* trouve les portées de toute la partition, puis Claude les nomme : soprano, alto, ténor, basse ou autre voix, chacune avec sa couleur. Les portées d'instrument sont ignorées. Vérifiez le résultat page par page. Pour changer la voix d'une bande, touchez son étiquette et choisissez ; la gomme retire une bande.
 - **Annotations** à l'Apple Pencil (toujours actif) ou au doigt (mode *Doigt*). L'app propose des stylos rouge et bleu, une gomme et l'annulation.
 - **Paroles en texte (optionnel).** Le bouton *Paroles* fait lire par Claude (l'IA d'Anthropic) les paroles du pupitre surligné et les affiche en gros caractères, modifiables et copiables.
 
@@ -134,10 +139,13 @@ Toutes les données restent sur l'iPad. Seules exceptions, quand vous les demand
 4. Surlignez votre pupitre avec l'outil *Pupitre*. Chaque bande doit couvrir la portée **et** la ligne de paroles en dessous.
 5. Touchez *Extraire les paroles*. Internet est nécessaire une fois ; le texte est ensuite gardé hors ligne. Coût : quelques centimes par page.
 
-### Écouter son pupitre (prototype)
+### Écouter chaque pupitre
 
 Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les notes en [notation ABC](https://abcnotation.com). L'app affiche alors la transcription en partition propre et la joue au piano, en respectant le rythme. Le tempo est réglable en %.
 
+- **Tous les pupitres d'un coup.** *Tout transcrire* fait les notes, puis les paroles, de chaque pupitre surligné. L'app demande confirmation, puis affiche le coût approximatif. Si un pupitre échoue, touchez à nouveau : seul ce qui manque est refait. Gardez l'app ouverte pendant ce temps.
+- La liste en haut change de pupitre et montre son état : à transcrire, à vérifier, vérifié.
+- **Des contrôles automatiques** signalent les endroits suspects : mesures de mauvaise durée, notes hors de la voix, nombres de mesures différents entre pupitres. Ils ne voient pas toutes les erreurs. Cochez *Vérifié* après avoir écouté et comparé ; toute modification ultérieure décoche la case.
 - **Vérifiez avant de vous y fier.** L'IA peut se tromper de note ou de rythme. Comparez la partition transcrite avec l'originale. Pour corriger une note, ouvrez *Corriger les notes*, modifiez le texte ABC puis touchez *Mettre à jour*.
 - Si deux pupitres partagent une portée, choisissez *Voix haute* (hampes en haut) ou *Voix basse* (hampes en bas) avant de transcrire.
 - *Paroles sous les notes* demande ensuite à Claude de poser chaque syllabe sous sa note, d'après les bandes d'origine. L'orthographe suit vos paroles vérifiées (vue *Paroles*). Vos corrections de notes sont conservées : si Claude modifie une seule note, le résultat est refusé.
@@ -177,7 +185,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v13'; // était v12
+const CACHE = 'partitions-v14'; // était v13
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -194,7 +202,9 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `music.js` | Transcription des notes en ABC, lecture, vue *Écouter* |
 | `claude.js` | Partagé : clé API, client Claude, découpe des bandes |
 | `detect.js` | Repérage des portées, sans IA |
-| `voices.js` | Noms et couleurs des voix, nommage des portées avec Claude |
+| `voices.js` | Nommage des portées avec Claude |
+| `parts.js` | Noms et couleurs des voix, données de chaque pupitre |
+| `check.js` | Contrôles automatiques d'une transcription, sans IA |
 | `backup.js` | Format du fichier de sauvegarde / restauration |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
@@ -202,4 +212,4 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `vendor/anthropic/` | [SDK TypeScript d'Anthropic](https://github.com/anthropics/anthropic-sdk-typescript) 1.20, empaqueté (Apache 2.0) |
 | `vendor/abcjs/` | [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT) |
 | `vendor/soundfont/` | Notes de piano A1–C7 issues de [FluidR3_GM](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0) |
-| `optimize.test.mjs`, `detect.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node detect.test.mjs`, `node backup.test.mjs` |
+| `optimize.test.mjs`, `detect.test.mjs`, `check.test.mjs`, `backup.test.mjs` | Self-checks : `node optimize.test.mjs`, `node detect.test.mjs`, `node check.test.mjs`, `node backup.test.mjs` |

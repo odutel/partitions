@@ -2,17 +2,17 @@ import { get, put } from './store.js';
 import { openLyrics } from './lyrics.js';
 import { openMusic } from './music.js';
 import { AuthenticationError, getKey, pickKey, explain, bandedPages } from './claude.js';
-import { VOICES, detectVoices } from './voices.js';
+import { VOICES, voiceOf } from './parts.js';
+import { detectVoices } from './voices.js';
 
 const SWIPE_NEXT = 'left';    // balayer de la droite vers la gauche = page suivante (convention iOS)
 const MAX_ZOOM = 5;
 const PEN_WIDTH = 0.0025;     // fraction de la largeur de page
-const BAND_COLOR = 'rgba(255, 215, 0, 0.45)';
 const ERASE_R = 0.015;        // rayon de gomme, fraction de la largeur
 
 const $ = s => document.querySelector(s);
 const viewer = $('#viewer'), stage = $('#stage'), sheet = $('#sheet'), img = $('#pageimg');
-const ink = $('#ink'), ctx = ink.getContext('2d'), preview = $('#bandPreview');
+const ink = $('#ink'), ctx = ink.getContext('2d'), preview = $('#bandPreview'), voiceMenu = $('#voiceMenu');
 
 let score, n = 0, onClose, marks, history = [];
 const urls = new Map();       // index de page -> Promise<objectURL>, limité à n-1..n+1
@@ -44,6 +44,7 @@ function url(i) {
 
 async function show(i) {
   if (i < 0 || i >= score.pageCount) return;
+  voiceMenu.hidden = true;
   n = i;
   for (const [k, u] of urls) if (Math.abs(k - i) > 1) { u.then(URL.revokeObjectURL); urls.delete(k); }
   const src = await url(i);
@@ -103,11 +104,11 @@ function redraw() {
     ctx.font = `bold ${Math.round(W * 0.016)}px sans-serif`;
     ctx.textBaseline = 'top';
     for (const b of marks.bands) {
-      const v = VOICES[b.voice]; // absent : bande tracée à la main
-      ctx.fillStyle = v?.color ?? BAND_COLOR;
+      const v = VOICES[voiceOf(b)];
+      ctx.fillStyle = v.color;
       ctx.fillRect(0, b.y1 * H, W, (b.y2 - b.y1) * H);
       ctx.fillStyle = '#1f2a37';
-      if (v) ctx.fillText(v.label, W * 0.004, b.y1 * H + W * 0.003);
+      ctx.fillText(v.label, W * 0.004, b.y1 * H + W * 0.003);
     }
   }
   for (const s of marks.strokes) drawStroke(s, 0);
@@ -181,12 +182,41 @@ function endDraw(e, cancel) {
     if (y2 - y1 > 0.005) {
       marks.bands.push({ y1, y2 });
       if (!bandsVisible) toggleBands();
-    }
+      if (marks.bands.some(b => b.voice)) chooseVoice(marks.bands.at(-1)); // partition à plusieurs pupitres
+    } else chooseVoice(bandAt([0, y]));
   }
   if (snapshot() === g.snap) return;
   history.push(g.snap);
   redraw();
   save();
+}
+
+// ---------- voix d'une bande ----------
+const LABEL_W = 0.12, LABEL_H = 0.03; // zone de toucher de l'étiquette, en fraction de la page
+
+// Bandes qui se recouvrent : celle du dessous, dont l'étiquette est visible à cet endroit.
+const bandAt = ([, y], h = Infinity) => bandsVisible
+  ? marks.bands.filter(b => y >= b.y1 && y <= Math.min(b.y2, b.y1 + h)).sort((a, b) => b.y1 - a.y1)[0]
+  : undefined;
+
+function chooseVoice(band) {
+  if (!band) return;
+  voiceMenu.replaceChildren(...Object.entries(VOICES).map(([v, { label, color }]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.background = color;
+    b.classList.toggle('on', v === voiceOf(band));
+    b.onclick = () => {
+      voiceMenu.hidden = true;
+      if (v === voiceOf(band) || !marks.bands.includes(band)) return;
+      history.push(snapshot());
+      if (v === 'perso') delete band.voice; else band.voice = v;
+      redraw();
+      save();
+    };
+    return b;
+  }));
+  voiceMenu.hidden = false;
 }
 
 // ---------- gestes ----------
@@ -195,6 +225,7 @@ let gesture = null;      // {kind: 'draw' | 'pinch' | 'pan', ...}
 let lastTap = 0;
 
 stage.addEventListener('pointerdown', e => {
+  voiceMenu.hidden = true;
   stage.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp });
   if (gesture?.kind === 'draw' && gesture.pen) return; // la paume est ignorée pendant que le Pencil écrit
@@ -249,6 +280,8 @@ function pointerEnd(e) {
   if (z <= 1.01 && Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
     show(n + ((dx > 0) === (SWIPE_NEXT === 'right') ? 1 : -1));
   } else if (Math.hypot(dx, dy) < 10 && dt < 300) {
+    const at = toPage(e), band = at[0] >= 0 && at[0] < LABEL_W && bandAt(at, LABEL_H);
+    if (band) return chooseVoice(band);
     if (e.timeStamp - lastTap < 350) {
       lastTap = 0;
       if (z > 1.01) { z = 1; layout(); } else zoomAt(p.x, p.y, 2.5);
@@ -275,7 +308,7 @@ for (const b of viewer.querySelectorAll('[data-tool]')) {
   };
 }
 $('#finger').onclick = () => $('#finger').classList.toggle('on', fingerDraws = !fingerDraws);
-$('#undo').onclick = () => { if (history.length) { restore(history.pop()); redraw(); save(); } };
+$('#undo').onclick = () => { voiceMenu.hidden = true; if (history.length) { restore(history.pop()); redraw(); save(); } };
 $('#eye').onclick = toggleBands;
 $('#back').onclick = close;
 $('#lyricsBtn').onclick = () => {
