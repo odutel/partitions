@@ -17,7 +17,7 @@ const SEND_W = 1400;      // largeur envoyée : moins de 2000 px de côté, exig
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['staves'],
+  required: ['staves', 'missed'],
   properties: {
     staves: {
       type: 'array',
@@ -32,6 +32,7 @@ const SCHEMA = {
         },
       },
     },
+    missed: { type: 'array', items: { type: 'integer' } },
   },
 };
 
@@ -42,7 +43,8 @@ Indique pour chaque portée numérotée de chaque page qui la chante ou la joue 
 - instrument pour le piano, l'orgue, une réduction ou tout autre instrument.
 Appuie-toi sur les noms et abréviations en début de système, les clés, les accolades, la présence de paroles et l'ordre des voix. Les noms ne figurent souvent qu'au premier système : suis chaque voix d'un système à l'autre.
 Attention : une voix qui se tait peut disparaître d'un système. Ne déduis donc pas la voix de sa seule position.
-Réponds pour toutes les portées numérotées, sans en oublier.`;
+La détection peut aussi avoir manqué une portée : elle n'a alors aucun numéro. Vérifie chaque système, et ne décale pas les voix suivantes.
+Réponds pour toutes les portées numérotées, sans en oublier (staves). Dans missed, donne le numéro de chaque page où une portée chantée n'a pas de numéro (liste vide sinon).`;
 
 async function readStaves(scoreId, n) {
   const { blob } = await get('pages', [scoreId, n]);
@@ -72,7 +74,7 @@ async function readStaves(scoreId, n) {
   return { bands, image: { type: 'image', source: { type: 'base64', media_type: 'image/png', data: data64 } } };
 }
 
-// Remplace les bandes de toute la partition par une bande nommée par portée chantée. Renvoie { sung, total }.
+// Remplace les bandes de toute la partition par une bande nommée par portée chantée. Renvoie { sung, total, missed } (missed : pages à compléter).
 // Rien n'est écrit tant que la réponse de Claude n'est pas complète.
 export async function detectVoices(score, progress) {
   if (score.pageCount > MAX_PAGES) throw new Error(`partition trop longue (plus de ${MAX_PAGES} pages)`);
@@ -96,7 +98,7 @@ export async function detectVoices(score, progress) {
   }).finalMessage();
   if (res.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette partition');
   if (res.stop_reason === 'max_tokens') throw new Error('réponse de Claude incomplète, réessayez');
-  const { staves } = JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+  const { staves, missed } = JSON.parse(res.content.filter(b => b.type === 'text').map(b => b.text).join(''));
   const voice = new Map(staves.map(s => [`${s.page}/${s.staff}`, s.voice]));
   const missing = found.flatMap((bands, n) => bands.filter((_, i) => !voice.has(`${n + 1}/${i + 1}`)));
   if (missing.length) throw new Error(`Claude a oublié ${missing.length} portée(s), réessayez`);
@@ -108,5 +110,5 @@ export async function detectVoices(score, progress) {
     await put('marks', { ...m, bands: named });
     sung += named.length;
   }
-  return { sung, total };
+  return { sung, total, missed: [...new Set(missed)].sort((a, b) => a - b) };
 }

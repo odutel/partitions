@@ -294,10 +294,11 @@ async function detect() {
   btn.disabled = $('#back').disabled = true;
   status.hidden = false;
   try {
-    const { sung, total } = await detectVoices(score, t => { status.textContent = t; });
+    const { sung, total, missed } = await detectVoices(score, t => { status.textContent = t; });
     if (!bandsVisible) toggleBands();
     await show(n);
-    alert(`${sung} portées chantées surlignées sur ${total} portées trouvées. Vérifiez les couleurs page par page.`);
+    alert(`${sung} portées chantées surlignées sur ${total} portées trouvées. Vérifiez les couleurs page par page.`
+      + (missed.length ? `\n\nPortée chantée non repérée, page ${missed.join(', ')} : ajoutez-la avec l'outil Pupitre.` : ''));
   } catch (e) {
     alert(e instanceof AuthenticationError
       ? 'Clé refusée par Claude : chargez une clé valide depuis la vue Paroles (« Charger la clé »).'

@@ -9,9 +9,21 @@ const MIN_SPACE = 5;     // interligne minimal, en pixels
 // top/bottom = extrêmes si penchée ; ligne du haut : y = y0 + slope * x.
 export function findStaves(data, w, h) {
   const sw = Math.floor(w / STRIPS);
+  const strips = Array.from({ length: STRIPS }, (_, s) => stripLines(data, w, h, s * sw, sw));
+  const staves = addStaves([], strips.map(l => quintets(l, h)), sw);
+  if (staves.length) {
+    // 2e passe, plus tolérante, là où rien n'a été trouvé : portées aux lignes inégales (photocopies déformées)
+    const space = staves.map(s => s.space).sort((a, b) => a - b)[staves.length >> 1];
+    addStaves(staves, strips.map(l => quintets(l, h, space)), sw);
+  }
+  return staves.sort((a, b) => a.top - b.top);
+}
+
+// Relie les groupes de 5 lignes d'une colonne à l'autre ; ajoute à staves les portées qui n'en chevauchent aucune.
+function addStaves(staves, groups, sw) {
   const chains = [];
-  for (let s = 0; s < STRIPS; s++) {
-    for (const q of quintets(stripLines(data, w, h, s * sw, sw), h)) {
+  for (const [s, qs] of groups.entries()) {
+    for (const q of qs) {
       // rattachée à la portée la plus proche vue dans les colonnes précédentes
       let best = null, bestD = Infinity;
       for (const c of chains) {
@@ -21,14 +33,13 @@ export function findStaves(data, w, h) {
       if (best) best.push({ ...q, s }); else chains.push([{ ...q, s }]);
     }
   }
-  const staves = [];
   for (const c of chains.filter(c => c.length >= MIN_COVER * STRIPS).sort((a, b) => b.length - a.length)) {
     const tops = c.map(q => q.top), space = c.map(q => q.space).sort((a, b) => a - b)[c.length >> 1];
     const top = Math.min(...tops), bottom = Math.max(...tops) + 4 * space;
     // doublon décalé d'un interligne (lignes supplémentaires, liaisons) : la chaîne la plus longue l'emporte
     if (!staves.some(o => top < o.bottom && bottom > o.top)) staves.push({ top, bottom, space, ...fitLine(c.map(q => [(q.s + 0.5) * sw, q.top])) });
   }
-  return staves.sort((a, b) => a.top - b.top);
+  return staves;
 }
 
 // Droite des moindres carrés
@@ -50,18 +61,20 @@ function stripLines(data, w, h, x0, sw) {
   return lines;
 }
 
-// Groupes de 5 lignes équidistantes.
-function quintets(lines, h) {
+// Groupes de 5 lignes équidistantes. Avec space (interligne connu), accepte des écarts irréguliers.
+function quintets(lines, h, space) {
   const out = [];
   for (let i = 0; i < lines.length; i++) {
     for (let j = i + 1; j < lines.length && lines[j] - lines[i] < h / 20; j++) {
-      const g = lines[j] - lines[i];
+      const g = space ?? lines[j] - lines[i];
       if (g < MIN_SPACE) continue;
-      const tol = Math.max(1.5, 0.15 * g);
+      const tol = space ? 0.4 * g : Math.max(1.5, 0.15 * g);
+      if (Math.abs(lines[j] - lines[i] - g) > tol) continue;
       let y = lines[j], k = 2;
       for (; k < 5; k++) {
-        const next = lines.find(l => Math.abs(l - y - g) <= tol);
-        if (next === undefined) break;
+        const off = l => Math.abs(l - y - g);
+        const next = lines.reduce((a, l) => off(l) < off(a) ? l : a);
+        if (off(next) > tol) break;
         y = next;
       }
       if (k < 5) continue;

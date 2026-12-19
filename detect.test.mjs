@@ -47,5 +47,16 @@ for (const deg of [0, 0.7, -0.7]) {
     assert.ok(b.y1 * h <= tops[k] - 7 + lo, `${deg}° : haut de la portée ${k + 1} inclus`);
   });
 }
+// Photocopie déformée : une portée aux lignes inégalement espacées (écarts relevés sur un vrai scan)
+for (const gaps of [[16, 16, 15, 10], [14, 17, 16, 18], [10, 16, 16, 15]]) {
+  const d = new Uint8ClampedArray(w * h * 4).fill(255);
+  const line = y => { for (let x = 80; x < w - 60; x++) for (let t = 0; t < 3; t++) { const i = 4 * ((y + t) * w + x); d[i] = d[i + 1] = d[i + 2] = 0; } };
+  for (const top of [200, 400, 800]) for (let l = 0; l < 5; l++) line(top + l * 16);
+  let y = 600;
+  line(y);
+  for (const g of gaps) line(y += g);
+  const tops = findStaves(d, w, h).map(s => Math.round(s.top / 10) * 10);
+  assert.deepEqual(tops, [200, 400, 600, 800], `écarts ${gaps}`);
+}
 assert.equal(findStaves(new Uint8ClampedArray(w * h * 4).fill(255), w, h).length, 0, 'page blanche');
 console.log('detect: OK');

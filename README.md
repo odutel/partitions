@@ -76,7 +76,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v12'; // was v11
+const CACHE = 'partitions-v13'; // was v12
 ```
 
 The app reloads itself the next time it is opened.
@@ -177,7 +177,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v12'; // était v11
+const CACHE = 'partitions-v13'; // était v12
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
