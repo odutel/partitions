@@ -39,7 +39,7 @@ The *Écouter* button sends the highlighted strips to Claude, which transcribes 
 
 - **All parts at once.** *Tout transcrire* does the notes, then the lyrics, of every highlighted voice part. It asks first, then shows the approximate cost. If a part fails, tap again: only what is missing is redone. Keep the app open meanwhile.
 - The list at the top switches voice parts and shows their state: to transcribe, to check, checked.
-- **Automatic checks** list suspicious spots: bars with the wrong length, notes outside the voice's range, parts with different numbers of bars. They do not catch every mistake. Tick *Vérifié* once you have listened and compared; any later change clears it.
+- **Automatic checks** list suspicious spots: bars with the wrong length, notes outside the voice's range, bars without lyrics, parts with different numbers of bars. They do not catch every mistake. Tick *Vérifié* once you have listened and compared; any later change clears it.
 - **Check before trusting it.** The AI can get a note or a rhythm wrong. Compare the transcribed score with the original. To fix a note, open *Corriger les notes*, edit the ABC text and tap *Mettre à jour*.
 - If two voice parts share one staff, choose *Voix haute* (stems up) or *Voix basse* (stems down) before transcribing.
 - *Paroles sous les notes* then asks Claude to place each syllable under its note, from the original strips. It uses your checked lyrics (*Paroles* view) for spelling. Your note corrections are kept: if Claude changes a single note, the result is rejected.
@@ -79,7 +79,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v14'; // was v13
+const CACHE = 'partitions-v15'; // was v14
 ```
 
 The app reloads itself the next time it is opened.
@@ -145,7 +145,7 @@ Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les 
 
 - **Tous les pupitres d'un coup.** *Tout transcrire* fait les notes, puis les paroles, de chaque pupitre surligné. L'app demande confirmation, puis affiche le coût approximatif. Si un pupitre échoue, touchez à nouveau : seul ce qui manque est refait. Gardez l'app ouverte pendant ce temps.
 - La liste en haut change de pupitre et montre son état : à transcrire, à vérifier, vérifié.
-- **Des contrôles automatiques** signalent les endroits suspects : mesures de mauvaise durée, notes hors de la voix, nombres de mesures différents entre pupitres. Ils ne voient pas toutes les erreurs. Cochez *Vérifié* après avoir écouté et comparé ; toute modification ultérieure décoche la case.
+- **Des contrôles automatiques** signalent les endroits suspects : mesures de mauvaise durée, notes hors de la voix, mesures sans paroles, nombres de mesures différents entre pupitres. Ils ne voient pas toutes les erreurs. Cochez *Vérifié* après avoir écouté et comparé ; toute modification ultérieure décoche la case.
 - **Vérifiez avant de vous y fier.** L'IA peut se tromper de note ou de rythme. Comparez la partition transcrite avec l'originale. Pour corriger une note, ouvrez *Corriger les notes*, modifiez le texte ABC puis touchez *Mettre à jour*.
 - Si deux pupitres partagent une portée, choisissez *Voix haute* (hampes en haut) ou *Voix basse* (hampes en bas) avant de transcrire.
 - *Paroles sous les notes* demande ensuite à Claude de poser chaque syllabe sous sa note, d'après les bandes d'origine. L'orthographe suit vos paroles vérifiées (vue *Paroles*). Vos corrections de notes sont conservées : si Claude modifie une seule note, le résultat est refusé.
@@ -185,7 +185,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v14'; // était v13
+const CACHE = 'partitions-v15'; // était v14
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.

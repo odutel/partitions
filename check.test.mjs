@@ -1,7 +1,7 @@
 // node check.test.mjs : contrôles des transcriptions et reprise des anciennes données
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { check, measures } from './check.js';
+import { check, measures, tidyLyrics } from './check.js';
 import { part, voicesOf } from './parts.js';
 
 const { parseOnly } = createRequire(import.meta.url)('./vendor/abcjs/abcjs-basic-min.js');
@@ -20,6 +20,21 @@ assert.deepEqual(ok('C D E F|G4|]', 'soprano', [3, 3, 2]), ['2 mesures, contre 3
 assert.deepEqual(ok("C D E F|c'' G3|]", 'soprano'), ['mesure 2 : note hors de la voix']);
 assert.deepEqual(ok('c d e f|]', 'tenor', [], 'M:4/4\nL:1/4\nK:C clef=treble-8'), [], 'ténor en clé octaviée');
 assert.deepEqual(ok('c d e f|]', 'basse', [], 'M:4/4\nL:1/4\nK:C clef=bass').length, 1, 'basse écrite trop haut');
+
+// Double barre recopiée dans les paroles (Cantate Domino, mesure 5) : la mesure suivante restait vide
+const syl = abc => parseOnly(abc)[0].lines.flatMap(l => l.staff[0].voices[0]).filter(e => e.el_type === 'note').map(e => e.lyric?.[0].syllable ?? null);
+const m5 = w => `X:1\nM:3/4\nL:1/16\nK:G\nE12|E12||EEEEE2E2D2D2|\nw: ${w}`;
+const want = ['Al', 'ia,', 'al', 'le', 'lu', 'ia', 'al', 'le', 'lu', 'ia.'];
+assert.ok(syl(m5('Al- | ia, || al-le-lu-ia al-le-lu-ia. |')).slice(2).every(s => !s), 'le défaut existe bien dans abcjs');
+assert.deepEqual(check(parseOnly(m5('Al- | ia, || al-le-lu-ia al-le-lu-ia. |'))[0], 'soprano'), ['mesure 3 sans paroles']);
+for (const w of ['Al- | ia, || al-le-lu-ia al-le-lu-ia. |', 'Al-|ia,||al-le-lu-ia al-le-lu-ia.|]', '| Al- | ia, :|: al-le-lu-ia al-le-lu-ia. :|', 'Al- ia, al-le-lu-ia al-le-lu-ia.']) {
+  const abc = tidyLyrics(m5(w));
+  assert.deepEqual(syl(abc), want, w);
+  assert.equal(tidyLyrics(abc), abc, 'stable');
+  assert.deepEqual(check(parseOnly(abc)[0], 'soprano'), []);
+}
+assert.ok(tidyLyrics('E|\nw: ter-ra:|').endsWith('ter-ra:|'), 'ponctuation gardée');
+assert.equal(tidyLyrics('X:1\nK:C\nE||F|]'), 'X:1\nK:C\nE||F|]', 'musique intacte');
 
 const old = { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], voice: 'basse' };
 assert.deepEqual(part(old, 'perso'), { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], range: 'basse' }, 'anciennes données reprises');

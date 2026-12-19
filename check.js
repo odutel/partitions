@@ -3,13 +3,24 @@
 const RANGE = { soprano: [57, 86], alto: [50, 79], tenor: [45, 74], basse: [36, 67] };
 const EPS = 0.004;
 
-// Mesures de la 1re voix : { dur, expected (null si inconnue), from, to (position dans le texte ABC), no }
+// Barres des lignes w: réduites à un simple « | » : abcjs compte une mesure vide de plus pour « || », « |] » ou « |: »,
+// et laisse la mesure suivante sans paroles. Une barre en tête de ligne décalerait aussi tout d'une mesure.
+export function tidyLyrics(abc) {
+  let music = '';
+  return abc.split('\n').map(line => {
+    if (!/^\s*w:/.test(line)) { music = line; return line; }
+    const text = line.replace(/^\s*w:/, '').replace(/(^|\s):+(?=\|)/g, '$1').replace(/[[\]|]*\|[[\]|:]*/g, '|').trim();
+    return `w: ${/^\s*[[:]*\|/.test(music) ? text : text.replace(/^\|\s*/, '')}`;
+  }).join('\n');
+}
+
+// Mesures de la 1re voix : { dur, expected (null si inconnue), from, to (position dans le texte ABC), no, notes, sung (notes avec une syllabe) }
 export function measures(tune) {
   const out = [];
-  let expected = null, dur = 0, ratio = 1, from = null, to = 0;
+  let expected = null, dur = 0, ratio = 1, from = null, to = 0, notes = 0, sung = 0;
   const end = (count = 1) => {
-    for (let k = 0; k < count && from !== null; k++) out.push({ dur: dur / count, expected, from, to });
-    dur = 0;
+    for (let k = 0; k < count && from !== null; k++) out.push({ dur: dur / count, expected, from, to, notes, sung });
+    dur = notes = sung = 0;
     from = null;
   };
   let rests = 1;
@@ -25,6 +36,8 @@ export function measures(tune) {
         if (e.rest?.type === 'multimeasure') { rests = +e.rest.text || 1; dur += rests * (expected ?? 1); }
         else dur += e.duration * ratio;
         if (e.endTriplet) ratio = 1;
+        if (!e.rest) notes++;
+        if (e.lyric?.some(l => l.syllable)) sung++;
         from ??= e.startChar;
         to = e.endChar;
       }
@@ -53,6 +66,11 @@ export function check(tune, voice, others = []) {
     if (short && [next, prev].some(o => o && Math.abs(o.dur + m.dur - m.expected) < EPS)) return; // coupée par une reprise
     out.push(`mesure ${m.no} trop ${short ? 'courte' : 'longue'}`);
   });
+
+  if (ms.some(m => m.sung)) {
+    // 4 notes ou plus sans une seule syllabe : rarement une simple tenue
+    for (const m of ms) if (m.notes >= 4 && !m.sung) out.push(`mesure ${m.no} sans paroles`);
+  }
 
   const range = RANGE[voice];
   if (range) {

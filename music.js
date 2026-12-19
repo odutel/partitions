@@ -3,7 +3,7 @@
 import { put } from './store.js';
 import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, fillVoices, cost } from './claude.js';
 import { VOICES, part, voiceOf } from './parts.js';
-import { check, measures } from './check.js';
+import { check, measures, tidyLyrics } from './check.js';
 
 const SOUNDFONT = new URL('./vendor/soundfont/', location.href).href; // abcjs ajoute « <instrument>-mp3/<note>.mp3 »
 const PROGRAM = 0;      // 0 = piano. Pour un autre instrument (52 = choir_aahs), copier ses notes dans vendor/soundfont/.
@@ -25,7 +25,7 @@ Ajoute les paroles sous les notes : après chaque ligne de musique, ajoute une l
 - Sépare les syllabes d'un même mot par « - » et les mots par une espace.
 - Mélisme (une syllabe tenue sur plusieurs notes) : « _ » pour chaque note supplémentaire.
 - Note sans parole : « * ». Respecte les règles d'alignement ABC 2.1 (notes liées, notes d'agrément, silences).
-- Tu peux mettre « | » dans la ligne w: pour te recaler sur les barres de mesure.
+- Mets un seul « | » dans la ligne w: à chaque barre de mesure, même si la musique porte une double barre ou une reprise (jamais « || », « |] » ni « |: »). Pas de « | » en début de ligne.
 - Plusieurs couplets superposés : une ligne « w: » par couplet, dans l'ordre.
 - Ne modifie aucune ligne de musique ni d'en-tête : recopie-les à l'identique, ajoute seulement les lignes w:.
 ${ref ? `Paroles de référence, déjà vérifiées (respecte leur orthographe) :\n${ref}\n` : ''}
@@ -61,7 +61,8 @@ function msg(text) {
 }
 
 function show() {
-  const p = part(score, voice), abc = p.abc ?? '';
+  const p = part(score, voice), abc = tidyLyrics(p.abc ?? '');
+  if (p.abc && abc !== p.abc) { p.abc = abc; put('scores', score); } // transcriptions enregistrées avant cette correction
   $('#voice').value = p.range ?? 'haute';
   checked.checked = !!p.checked;
   btn.textContent = abc ? 'Re-transcrire' : 'Transcrire les notes';
@@ -194,7 +195,7 @@ async function addLyrics(v, say) {
   const ref = (p.lyrics ?? []).map(l => l.text).join('\n');
   const abc = await askAbc(v, lyricsPrompt(notes, ref), say);
   if (musicOnly(abc) !== musicOnly(notes)) throw new Error('Claude a modifié des notes en posant les paroles. Rien n\'a été changé : réessayez');
-  Object.assign(p, { abc, placed: true, checked: false });
+  Object.assign(p, { abc: tidyLyrics(abc), placed: true, checked: false });
   await put('scores', score);
 }
 
