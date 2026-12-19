@@ -1,7 +1,7 @@
 // node check.test.mjs : contrôles des transcriptions et reprise des anciennes données
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { check, measures, tidyLyrics } from './check.js';
+import { check, measures, tidyLyrics, withTitle } from './check.js';
 import { part, voicesOf } from './parts.js';
 
 const { parseOnly } = createRequire(import.meta.url)('./vendor/abcjs/abcjs-basic-min.js');
@@ -35,6 +35,12 @@ for (const w of ['Al- | ia, || al-le-lu-ia al-le-lu-ia. |', 'Al-|ia,||al-le-lu-i
 }
 assert.ok(tidyLyrics('E|\nw: ter-ra:|').endsWith('ter-ra:|'), 'ponctuation gardée');
 assert.equal(tidyLyrics('X:1\nK:C\nE||F|]'), 'X:1\nK:C\nE||F|]', 'musique intacte');
+
+const titled = withTitle('X:1\nT:Alleluia surrexit\nT:sous-titre\nM:4/4\nK:C\nC4|]\nw: T: a', 'Alleluia 100%');
+assert.match(parseOnly(titled)[0].metaText.title, /^Alleluia 100.+$/, 'titre de la bibliothèque'); // abcjs rend « % » par « ％ »
+assert.ok(!titled.includes('surrexit') && !titled.includes('sous-titre') && titled.endsWith('w: T: a'));
+assert.equal(withTitle(titled, 'Alleluia 100%'), titled, 'stable');
+assert.equal(parseOnly(withTitle('X:1\nK:C\nC4|]', 'Ave'))[0].metaText.title, 'Ave', 'titre absent');
 
 const old = { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], voice: 'basse' };
 assert.deepEqual(part(old, 'perso'), { abc: 'X:1', lyrics: [{ n: 0, text: 'Ave' }], range: 'basse' }, 'anciennes données reprises');

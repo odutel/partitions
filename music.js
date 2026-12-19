@@ -3,7 +3,7 @@
 import { put } from './store.js';
 import { MODEL, FALLBACK, AuthenticationError, getKey, pickKey, newClient, explain, cropBands, bandedPages, fillVoices, cost } from './claude.js';
 import { VOICES, part, voiceOf } from './parts.js';
-import { check, measures, tidyLyrics } from './check.js';
+import { check, measures, tidyLyrics, withTitle } from './check.js';
 
 const SOUNDFONT = new URL('./vendor/soundfont/', location.href).href; // abcjs ajoute « <instrument>-mp3/<note>.mp3 »
 const PROGRAM = 0;      // 0 = piano. Pour un autre instrument (52 = choir_aahs), copier ses notes dans vendor/soundfont/.
@@ -11,7 +11,7 @@ const MAX_IMAGES = 90;  // l'API accepte 100 images par requête
 
 const prompt = (name, range) => `Ces images sont, dans l'ordre de lecture, des bandes découpées dans une partition de chœur. Chacune couvre la portée d'un seul pupitre (avec sa ligne de paroles). Un texte « Page N » précède les bandes de chaque page.${name ? ` Pupitre : ${name}.` : ''} Si un bout de portée ou de paroles d'un pupitre voisin dépasse en haut ou en bas d'une image, ignore-le.
 Transcris en notation ABC (standard 2.1) la ligne mélodique de ce pupitre, pour qu'elle puisse être jouée.
-- En-têtes : X:1, T:, M: (mesure), L:1/8, Q: (tempo indiqué, sinon une valeur raisonnable comme 1/4=80), puis K: avec la tonalité de l'armure et la clé (clef=treble, clef=bass, ou clef=treble-8 pour une clé de sol octaviée de ténor).
+- En-têtes : X:1, M: (mesure), L:1/8, Q: (tempo indiqué, sinon une valeur raisonnable comme 1/4=80), puis K: avec la tonalité de l'armure et la clé (clef=treble, clef=bass, ou clef=treble-8 pour une clé de sol octaviée de ténor).
 - Hauteurs exactes à l'octave près, en tenant compte de la clé, de l'armure et des altérations accidentelles (valables jusqu'à la fin de la mesure).
 - Durées exactes : notes pointées, silences (z), liaisons de prolongation (-), triolets ((3), levée éventuelle. Chaque mesure complète doit totaliser la durée indiquée par la mesure.
 - Indique les changements de mesure, de tonalité ou de tempo à l'endroit où ils apparaissent.
@@ -61,8 +61,8 @@ function msg(text) {
 }
 
 function show() {
-  const p = part(score, voice), abc = tidyLyrics(p.abc ?? '');
-  if (p.abc && abc !== p.abc) { p.abc = abc; put('scores', score); } // transcriptions enregistrées avant cette correction
+  const p = part(score, voice), abc = p.abc ? withTitle(tidyLyrics(p.abc), score.title) : '';
+  if (p.abc && abc !== p.abc) { p.abc = abc; put('scores', score); } // partition renommée, ou transcription plus ancienne
   $('#voice').value = p.range ?? 'haute';
   checked.checked = !!p.checked;
   btn.textContent = abc ? 'Re-transcrire' : 'Transcrire les notes';
@@ -186,8 +186,8 @@ async function transcribe(v, range, say) {
   await put('scores', score);
 }
 
-// L'ABC sans ses lignes de paroles ni espaces : sert à vérifier que Claude n'a touché aucune note.
-const musicOnly = abc => abc.split('\n').filter(l => !/^\s*[wW]:/.test(l)).map(l => l.replace(/\s+/g, '')).filter(Boolean).join('\n');
+// L'ABC sans titre, lignes de paroles ni espaces : sert à vérifier que Claude n'a touché aucune note.
+const musicOnly = abc => abc.split('\n').filter(l => !/^\s*[wWT]:/.test(l)).map(l => l.replace(/\s+/g, '')).filter(Boolean).join('\n');
 
 async function addLyrics(v, say) {
   const p = part(score, v);

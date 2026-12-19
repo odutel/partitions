@@ -14,6 +14,14 @@ export function tidyLyrics(abc) {
   }).join('\n');
 }
 
+// Titre de la bibliothèque à la place de celui lu par Claude (souvent un sous-titre ou le début des paroles).
+export function withTitle(abc, title) {
+  const lines = abc.split('\n').filter(l => !/^\s*T:/.test(l));
+  const x = lines.findIndex(l => /^\s*X:/.test(l));
+  lines.splice(x + 1, 0, `T:${title.replace(/%/g, '\\%')}`); // « % » ouvre un commentaire en ABC
+  return lines.join('\n');
+}
+
 // Mesures de la 1re voix : { dur, expected (null si inconnue), from, to (position dans le texte ABC), no, notes, sung (notes avec une syllabe) }
 export function measures(tune) {
   const out = [];
