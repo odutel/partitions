@@ -1,3 +1,6 @@
 PARTITIONS-exemples/
 config.php
 cle-publication.txt
+config*.php
+!config.example.php
+* - Copie*

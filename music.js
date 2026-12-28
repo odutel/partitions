@@ -308,7 +308,7 @@ checked.onchange = async () => {
 };
 
 $('#abcUpdate').onclick = async () => {
-  Object.assign(part(score, voice), { abc: abcText.value.trim(), checked: false });
+  part(score, voice).abc = abcText.value.trim(); // correction à la main : « Vérifié » reste tel quel
   await put('scores', score);
   await fillList();
   show();
