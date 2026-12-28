@@ -7,28 +7,30 @@ export { AuthenticationError };
 export const MODEL = 'claude-opus-5-5';
 export const FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
 
-const KEY = 'claudeApiKey';
+const CLAUDE = { store: 'claudeApiKey', parse: text => parseKey(text) };
+// clé de publication sur l'hébergement (api.php), chargée elle aussi depuis un fichier texte
+export const PUBLISH = { store: 'publishKey', parse: text => text.replace(/[\s\uFEFF]/g, '').match(/pub-[A-Za-z0-9]{32,}/)?.[0] ?? null };
 const keyFile = document.querySelector('#keyFile');
 let onKey = null;
 
 // Extrait la clé d'un fichier texte, quels que soient espaces, retours à la ligne, BOM ou texte autour.
 export const parseKey = text => text.replace(/[\s﻿]/g, '').match(/sk-ant-[A-Za-z0-9_-]+/)?.[0] ?? null;
-export const getKey = () => localStorage.getItem(KEY);
+export const getKey = (kind = CLAUDE) => localStorage.getItem(kind.store);
 
 // Ouvre le sélecteur Fichiers ; à appeler de façon synchrone dans un toucher, sinon iOS le bloque.
 // then(clé) reçoit la clé chargée, ou null si le fichier n'en contient pas.
-export function pickKey(then) {
-  onKey = then;
+export function pickKey(then, kind = CLAUDE) {
+  onKey = { then, kind };
   keyFile.click();
 }
 
 keyFile.onchange = async () => {
-  const f = keyFile.files[0], then = onKey;
+  const f = keyFile.files[0], { then, kind } = onKey ?? {};
   keyFile.value = '';
   onKey = null;
-  if (!f) return;
-  const k = parseKey(await f.text());
-  if (k) localStorage.setItem(KEY, k);
+  if (!f || !kind) return;
+  const k = kind.parse(await f.text());
+  if (k) localStorage.setItem(kind.store, k);
   then?.(k);
 };
 

@@ -6,7 +6,7 @@ Fonctions :
 
 - optimiser le texte ou l’image pour une lecture optimale
 
-- stocker la partition optimisée sur l’iPad pour ne pas dépendre d’une connexion
+- stocker la partition optimisée sur l’iPad pour ne pas dépendre d’une connexion ; publier en ligne (hébergement PHP, api.php) les partitions vérifiées pour que tous les choristes y accèdent par un lien
 
 - choisir dans la bibliothèque par titre
 

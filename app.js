@@ -2,6 +2,9 @@ import { all, put, deleteScore } from './store.js';
 import { importFile } from './optimize.js';
 import { openViewer } from './viewer.js';
 import { exportAll, unpack, restore } from './backup.js';
+import { publish, unpublish, verified } from './publish.js';
+import { getKey, pickKey, PUBLISH } from './claude.js';
+import { VOICES } from './parts.js';
 
 const $ = s => document.querySelector(s);
 const list = $('#list'), search = $('#search'), status = $('#status'), fileInput = $('#file');
@@ -24,9 +27,13 @@ function render() {
     const title = document.createElement('span');
     const pages = document.createElement('small');
     title.textContent = s.title;
-    pages.textContent = `${s.pageCount} p.`;
+    pages.textContent = `${s.pageCount} p.${s.publishedAt ? ' · publiée' : ''}`;
     open.append(title, pages);
     li.append(open, button('✎', 'Renommer', () => rename(s)), button('🗑', 'Supprimer', () => remove(s)));
+    const pub = button(s.publishedAt ? 'Mettre à jour' : 'Publier', '', () => share_(s));
+    pub.title = 'Publier pour la chorale';
+    li.append(pub);
+    if (s.publishedAt) li.append(button('Retirer', '', () => withdraw(s)));
     return li;
   }));
 }
@@ -34,7 +41,7 @@ function render() {
 function button(text, label, onclick) {
   const b = document.createElement('button');
   b.textContent = text;
-  if (label === 'open') b.className = 'open'; else b.setAttribute('aria-label', label);
+  if (label === 'open') b.className = 'open'; else if (label) b.setAttribute('aria-label', label);
   b.onclick = onclick;
   return b;
 }
@@ -42,6 +49,24 @@ function button(text, label, onclick) {
 function open_(s) {
   $('#library').hidden = true;
   openViewer(s, () => { $('#library').hidden = false; refresh(); });
+}
+
+// Publication : la clé se charge depuis un fichier, dans le même toucher (sinon iOS bloque le sélecteur).
+function share_(s) {
+  if (!getKey(PUBLISH)) return pickKey(k => k ? share_(s) : alert('Ce fichier ne contient pas de clé de publication (elle commence par pub-).'), PUBLISH);
+  const v = verified(s).map(x => VOICES[x].label);
+  if (!confirm(`Publier « ${s.title} » pour la chorale ?\n${v.length ? `Pupitres à écouter : ${v.join(', ')}.` : 'Aucun pupitre vérifié : seules les pages seront visibles.'}\nVos annotations restent privées.`)) return;
+  busy(() => publish(s, t => { status.textContent = t; }), 'Publication');
+}
+
+function withdraw(s) {
+  if (confirm(`Retirer « ${s.title} » ? Les choristes ne la verront plus. Elle reste dans votre bibliothèque.`)) busy(() => unpublish(s), 'Retrait');
+}
+
+async function busy(task, what) {
+  status.hidden = false;
+  status.textContent = `${what}…`;
+  try { await task(); } catch (e) { alert(`${what} impossible : ${e.message}`); } finally { status.hidden = true; refresh(); }
 }
 
 async function rename(s) {

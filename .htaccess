@@ -1,0 +1,10 @@
+# Apache (hébergement PHP) : config.php ne doit jamais être servi, même si PHP était désactivé.
+<Files "config.php">
+  Require all denied
+</Files>
+<FilesMatch "\.(test\.mjs|md)$">
+  Require all denied
+</FilesMatch>
+# types parfois inconnus d'Apache : un module .mjs servi en text/plain est refusé par le navigateur
+AddType text/javascript .mjs
+AddType application/manifest+json .webmanifest

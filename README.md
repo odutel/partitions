@@ -56,6 +56,20 @@ The *Écouter* button sends the highlighted strips to Claude, which transcribes 
 - The Claude API key is never included in the backup. After restoring on another device or address, load it again with *Charger la clé*.
 - Data is tied to the site's address. To move the app to another server, back up on the old address, then restore on the new one.
 
+### Publish for the choir (optional, PHP host)
+
+On a host with PHP 8.1 or later, the app can publish scores for the whole choir. It is then installed on that host, not on GitHub Pages.
+
+1. Copy the app to the web folder, for example `www/partitions/`, with `api.php` and `.htaccess`.
+2. Copy `config.example.php` to `config.php`. Set `data` to a folder **outside** the web root. Replace the two secrets with long random values (the command is in the file).
+3. Put the publishing key (`pub-…`) in a text file in Dropbox. Never put `config.php` there.
+4. In the library, tap *Publier*. The first time, choose the key file. The app sends the pages, the named bands and the voice parts ticked *Vérifié*. Personal annotations are never sent.
+5. *Mettre à jour* publishes again; *Retirer* removes the score from the server and keeps it in the library.
+
+`api.php` checks the choir code (read only) or the publishing key on every request, accepts only real PNG pages and strict ids, and switches a new version on in one step: an interrupted publication leaves the previous one untouched. Check that `https://your-site/partitions/config.php` shows a blank page or an error, never its contents.
+
+A secret link limits access, but it does not replace permission from the publishers of protected scores.
+
 ### Install on your own server
 
 The app is made of static files only, with no build step. The only requirement is **HTTPS**, because iOS only installs web apps and enables offline mode over HTTPS.
@@ -80,7 +94,7 @@ python -m http.server 8000
 The service worker caches the app for offline use. After changing any file, increase the version in `sw.js` before deploying:
 
 ```js
-const CACHE = 'partitions-v18'; // was v17
+const CACHE = 'partitions-v19'; // was v18
 ```
 
 The app reloads itself the next time it is opened.
@@ -102,6 +116,7 @@ The app reloads itself the next time it is opened.
 | `check.js` | Automatic checks of a transcription, without AI |
 | `tutti.js` | All voice parts in one score, without AI |
 | `backup.js` | Backup / restore file format |
+| `publish.js`, `api.php`, `config.example.php`, `.htaccess` | Publishing for the choir on a PHP host |
 | `store.js` | IndexedDB storage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable offline web app |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
@@ -164,6 +179,20 @@ Le bouton *Écouter* envoie les bandes surlignées à Claude, qui transcrit les 
 - La clé API Claude n'est jamais incluse dans la sauvegarde. Après une restauration sur un autre appareil ou une autre adresse, rechargez-la avec *Charger la clé*.
 - Les données sont liées à l'adresse du site. Pour changer d'hébergement : sauvegardez sur l'ancienne adresse, puis restaurez sur la nouvelle.
 
+### Publier pour la chorale (optionnel, hébergement PHP)
+
+Sur un hébergement avec PHP 8.1 ou plus, l'app peut publier les partitions pour toute la chorale. Elle est alors installée sur cet hébergement, pas sur GitHub Pages.
+
+1. Copier l'app dans le dossier web, par exemple `www/partitions/`, avec `api.php` et `.htaccess`.
+2. Copier `config.example.php` en `config.php`. Mettre dans `data` un dossier **hors** de la racine web. Remplacer les deux secrets par des valeurs longues et aléatoires (la commande est dans le fichier).
+3. Mettre la clé de publication (`pub-…`) dans un fichier texte dans Dropbox. Jamais `config.php`.
+4. Dans la bibliothèque, toucher *Publier*. La première fois, choisir le fichier de la clé. L'app envoie les pages, les bandes nommées et les pupitres cochés *Vérifié*. Les annotations personnelles ne sont jamais envoyées.
+5. *Mettre à jour* republie ; *Retirer* enlève la partition du serveur et la garde dans la bibliothèque.
+
+`api.php` vérifie à chaque requête le code chorale (lecture seule) ou la clé de publication, n'accepte que de vraies pages PNG et des identifiants stricts, et bascule une nouvelle version d'un coup : une publication interrompue laisse la précédente intacte. Vérifiez que `https://votre-site/partitions/config.php` affiche une page blanche ou une erreur, jamais son contenu.
+
+Un lien secret limite l'accès, mais ne remplace pas l'autorisation des éditeurs pour les partitions protégées.
+
 ### Installer sur son propre serveur
 
 L'app se compose uniquement de fichiers statiques, sans étape de compilation. Seule exigence : le **HTTPS**, car iOS n'installe les web apps et n'active le mode hors ligne qu'en HTTPS.
@@ -188,7 +217,7 @@ python -m http.server 8000
 Le service worker met l'app en cache pour le hors ligne. Après toute modification, incrémentez la version dans `sw.js` avant de déployer :
 
 ```js
-const CACHE = 'partitions-v18'; // était v17
+const CACHE = 'partitions-v19'; // était v18
 ```
 
 L'app se recharge d'elle-même à l'ouverture suivante.
@@ -210,6 +239,7 @@ L'app se recharge d'elle-même à l'ouverture suivante.
 | `check.js` | Contrôles automatiques d'une transcription, sans IA |
 | `tutti.js` | Tous les pupitres en une seule partition, sans IA |
 | `backup.js` | Format du fichier de sauvegarde / restauration |
+| `publish.js`, `api.php`, `config.example.php`, `.htaccess` | Publication pour la chorale sur un hébergement PHP |
 | `store.js` | Stockage IndexedDB |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Web app installable hors ligne |
 | `vendor/pdfjs/` | [pdf.js](https://github.com/mozilla/pdf.js) 4.10 (Apache 2.0) |
