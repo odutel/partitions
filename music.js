@@ -50,11 +50,11 @@ export async function openMusic(s, close) {
 }
 
 const state = p => p.checked ? ' ✓ vérifié' : p.abc ? ' · à vérifier' : ' · à transcrire';
-const TUTTI = 'tutti'; // choix d'écoute, pas un pupitre : rien n'est enregistré sous ce nom
+const TOGETHER = 'ensemble'; // choix d'écoute, pas un pupitre : rien n'est enregistré sous ce nom
 const transcribed = () => Object.keys(VOICES).filter(v => v !== 'perso' && part(score, v).abc);
 const fillList = async () => {
   voice = await fillVoices(partSel, score, v => VOICES[v].label + state(part(score, v)),
-    () => transcribed().length > 1 ? [[TUTTI, 'Tutti (toutes les voix)']] : []);
+    () => transcribed().length > 1 ? [[TOGETHER, 'Ensemble (choisir les pupitres)']] : []);
 };
 const hasLyrics = abc => /^\s*w:/m.test(abc);
 
@@ -74,23 +74,10 @@ function tidy(p) {
 }
 
 function show() {
-  const all = voice === TUTTI;
+  const all = voice === TOGETHER;
   for (const el of [btn, $('#voice'), $('#checkedBox'), $('#musicBody details')]) el.hidden = all;
-  if (all) {
-    lyrBtn.hidden = true;
-    $('#musicBody').hidden = false;
-    const names = transcribed(), parts = names.map(v => ({ label: VOICES[v].label, abc: tidy(part(score, v)) }));
-    const visual = play(tutti(parts, score.title, ABCJS.parseOnly));
-    const bad = names.filter(v => !part(score, v).checked).map(v => VOICES[v].label);
-    const tunes = parts.map(p => ABCJS.parseOnly(p.abc)[0]), counts = tunes.map(t => measures(t).length);
-    const uneven = names.flatMap((v, i) => check(tunes[i], v).filter(x => / trop /.test(x)).map(x => `${VOICES[v].label} ${x}`));
-    return msg([
-      new Set(counts).size > 1 && `Les voix vont se décaler : ${names.map((v, i) => `${VOICES[v].label} ${counts[i]}`).join(', ')} mesures.`,
-      uneven.length && `Les voix vont se décaler à partir d'ici : ${uneven.slice(0, 5).join(' ; ')}.`,
-      visual.warnings?.length && `${visual.warnings.length} erreur(s) de notation.`,
-      bad.length && `Pas encore vérifié : ${bad.join(', ')}.`,
-    ].filter(Boolean).join(' '));
-  }
+  $('#together').hidden = !all;
+  if (all) return showTogether();
   const p = part(score, voice), abc = p.abc ? tidy(p) : '';
   $('#voice').value = p.range ?? 'haute';
   checked.checked = !!p.checked;
@@ -103,6 +90,43 @@ function show() {
   if (!abc) return msg('Touchez « Transcrire les notes ». Le pupitre doit être surligné avec l\'outil Pupitre. Vérifiez ensuite la partition transcrite : l\'IA peut se tromper de note ou de rythme.');
   const bad = problems(play(abc));
   msg(bad.length ? `À contrôler : ${bad.slice(0, 5).join(' ; ')}${bad.length > 5 ? ` ; et ${bad.length - 5} autre(s)` : ''}.` : '');
+}
+
+// Pupitres cochés joués ensemble. Refusé tant qu'une mesure est fausse : les voix se décaleraient.
+function showTogether() {
+  lyrBtn.hidden = true;
+  $('#musicBody').hidden = false;
+  const names = transcribed();
+  score.together = (score.together ?? names).filter(v => names.includes(v));
+  $('#together').replaceChildren(...names.map(v => {
+    const label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = score.together.includes(v);
+    box.onchange = () => {
+      score.together = names.filter(n => n === v ? box.checked : score.together.includes(n));
+      put('scores', score);
+      showTogether();
+    };
+    label.append(box, ` ${VOICES[v].label}`);
+    return label;
+  }));
+  const chosen = score.together, parts = chosen.map(v => ({ label: VOICES[v].label, abc: tidy(part(score, v)) }));
+  const tunes = parts.map(p => ABCJS.parseOnly(p.abc)[0]), counts = tunes.map(t => measures(t).length);
+  const wrong = chosen.flatMap((v, i) => check(tunes[i], v).filter(x => / trop /.test(x)).map(x => `${VOICES[v].label} ${x}`));
+  if (new Set(counts).size > 1) wrong.unshift(`nombres de mesures différents (${chosen.map((v, i) => `${VOICES[v].label} ${counts[i]}`).join(', ')})`);
+  if (!chosen.length || wrong.length) {
+    stopPlayer();
+    $('#abcScore').replaceChildren();
+    return msg(chosen.length
+      ? `Corrigez d'abord : ${wrong.slice(0, 5).join(' ; ')}${wrong.length > 5 ? ` ; et ${wrong.length - 5} autre(s)` : ''}. Sinon les voix se décaleraient.`
+      : 'Cochez les pupitres à écouter ensemble.');
+  }
+  const visual = play(tutti(parts, score.title, ABCJS.parseOnly));
+  const unchecked = chosen.filter(v => !part(score, v).checked).map(v => VOICES[v].label);
+  msg([
+    visual.warnings?.length && `${visual.warnings.length} erreur(s) de notation.`,
+    unchecked.length && `Pas encore vérifié : ${unchecked.join(', ')}.`,
+  ].filter(Boolean).join(' '));
 }
 
 // Affiche la notation et prépare sa lecture. Lecteur recréé à chaque fois : setTune() d'abcjs garde sinon le son précédent.
